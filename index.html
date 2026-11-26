@@ -3,22 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VPC Subnet Planner - design AWS, Azure and GCP networks visually | jhooq.com</title>
-<meta name="description" content="Free visual VPC subnet planner for AWS, Azure and Google Cloud. Pick a CIDR, zones and tiers, see the whole address space as a map, check overlaps against existing networks, get a design review, and export Terraform, CloudFormation, Azure CLI or gcloud. Runs in your browser, nothing is uploaded.">
+<title>AWS VPC Subnet Calculator and Planner - Azure and GCP too | jhooq.com</title>
+<meta name="description" content="Free AWS VPC subnet calculator and visual planner, also for Azure VNets and Google Cloud. Pick a CIDR, zones and tiers, see usable IPs per subnet, check overlaps, get a design review, and export Terraform, CloudFormation, Azure CLI, gcloud or a draw.io diagram. Runs in your browser, nothing is uploaded.">
 <link rel="canonical" href="https://jhooq.com/tools/vpc-subnet-planner/">
-<meta property="og:title" content="VPC Subnet Planner - jhooq.com">
+<meta property="og:title" content="VPC Subnet Planner - subnet calculator for AWS, Azure and GCP">
 <meta property="og:description" content="Design a multi-AZ VPC in two minutes. Visual address map, design review, overlap checks, Terraform and CloudFormation export. Free, runs in the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jhooq.com/tools/vpc-subnet-planner/">
 <meta property="og:image" content="https://jhooq.com/tools/vpc-subnet-planner/og.png">
 <link rel="icon" href="/icons/favicon-32x32.png">
 <!-- same analytics tag as the rest of jhooq.com (the theme adds it to posts; this standalone page needs it explicitly) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=UA-133303547-1"></script>
 <script>
+  /* GA4 tag, loaded only after a real interaction (move, touch, key, scroll) or 8 s of visible time.
+     Headless and automated browsers never get there, so scrapers stay out of the reports. 2026-10-28 */
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'UA-133303547-1');
+  (function () {
+    var ID = 'UA-133303547-1', started = false, ua = navigator.userAgent || '';
+    if (navigator.webdriver || /HeadlessChrome|PhantomJS|Puppeteer|Playwright|Lighthouse/i.test(ua)) return;
+    var evs = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'], opt = { passive: true, capture: true };
+    function start() {
+      if (started) return; started = true;
+      evs.forEach(function (e) { removeEventListener(e, start, opt); });
+      gtag('js', new Date()); gtag('config', ID);
+      var s = document.createElement('script'); s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID; document.head.appendChild(s);
+    }
+    evs.forEach(function (e) { addEventListener(e, start, opt); });
+    setTimeout(function () { if (document.visibilityState === 'visible') start(); }, 8000);
+  })();
   // one event per meaningful action: which export tab, share link, copy, download, cloud picked
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -29,7 +42,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VPC Subnet Planner","applicationCategory":"DeveloperApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Rahul Wagh","url":"https://jhooq.com"},"url":"https://jhooq.com/tools/vpc-subnet-planner/","description":"Visual VPC subnet planner for AWS, Azure and Google Cloud with design review, overlap checks and Terraform, CloudFormation, Azure CLI and gcloud export."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VPC Subnet Planner","alternateName":["AWS VPC Subnet Calculator","Azure VNet Subnet Calculator","Google Cloud Subnet Calculator"],"applicationCategory":"DeveloperApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Rahul Wagh","url":"https://jhooq.com"},"url":"https://jhooq.com/tools/vpc-subnet-planner/","description":"Visual VPC subnet planner for AWS, Azure and Google Cloud with design review, overlap checks and Terraform, CloudFormation, Azure CLI, gcloud and draw.io diagram export."}
 </script>
 <style>
 :root{
@@ -261,11 +274,29 @@ body:not(.guided) .clouds b{font-size:.78rem}
 .bpstats span.score.bad{border-color:var(--red);color:var(--red)}
 .bp .empty{fill:var(--muted);font-size:13px}
 @media (max-width:640px){.clouds{grid-template-columns:1fr 1fr}.nav .btn{font-size:.8rem;padding:8px 10px}}
+/* 1.3.0: share box, embed view */
+.hero h1 .h1sub{display:block;font-family:Inter,sans-serif;font-size:max(.5em,13px);font-weight:600;letter-spacing:0;color:var(--muted);margin-top:6px}
+.sharebox textarea{font-size:.74rem;line-height:1.4;resize:vertical;word-break:break-all}
+[hidden]{display:none!important}
+.sharebox{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--haze)}
+.sharebox .lbl{font-weight:700;font-size:.8rem;color:var(--ink);letter-spacing:.3px;text-transform:uppercase}
+.sharebox .hint{font-size:.78rem;color:var(--muted)}
+.embedbar{display:none}
+body.embed .top,body.embed .hero,body.embed .stepbar,body.embed .left,body.embed #about,body.embed .foot,body.embed .teach,body.embed #replayBtn,body.embed #drawioBtn2,body.embed #copyTable{display:none!important}
+body.embed .result{display:none}
+body.embed #tblCard{display:block}
+body.embed .wrap{padding:0 12px}
+body.embed .grid{grid-template-columns:1fr;padding:10px 0 12px;gap:12px}
+body.embed .embedbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0 0}
+body.embed .embedbar .brand{font-size:.92rem}
+body.embed .embedbar .brand .mark{width:24px;height:24px;border-radius:6px;font-size:.78rem}
 @media print{.top .actions,.left,.stepbar,.nav,#bpCard .btn,.exbar,.tabs,.foot,.btn{display:none!important}.grid{grid-template-columns:1fr}body{background:#fff}.card{box-shadow:none;break-inside:avoid}}
 </style>
 </head>
 <body>
+<script>if(/[?&]embed=1\b/.test(location.search))document.body.classList.add("embed")</script>
 <div class="wrap">
+  <div class="embedbar" id="embedbar"><a class="brand" href="https://jhooq.com/tools/vpc-subnet-planner/" target="_blank" rel="noopener"><span class="mark">J</span> VPC Subnet Planner <span style="color:var(--muted);font-weight:500">· jhooq.com</span></a><a class="btn small primary" id="embedOpen" href="https://jhooq.com/tools/vpc-subnet-planner/" target="_blank" rel="noopener">Open and edit this plan ↗</a></div>
   <header class="top">
     <a class="brand" href="https://jhooq.com/"><span class="mark">J</span> jhooq.com <span style="color:var(--muted);font-weight:500">/ tools</span></a>
     <div class="actions">
@@ -277,10 +308,10 @@ body:not(.guided) .clouds b{font-size:.78rem}
   </header>
 
   <section class="hero">
-    <h1>VPC Subnet Planner</h1>
+    <h1>VPC Subnet Planner <span class="h1sub">subnet calculator for AWS, Azure and Google Cloud</span></h1>
     <p>Design a multi-zone network the way it should be designed - see the whole address space as a map, let the planner pack and align every subnet, check it against the networks you already have, and leave with Terraform, CloudFormation, Azure CLI or gcloud you can run. Nothing leaves your browser.</p>
     <div class="badges">
-      <span class="badge">AWS · Azure · GCP reserved addresses</span><span class="badge">Tier summary blocks</span><span class="badge">Overlap check</span><span class="badge">Design review</span><span class="badge">Terraform cidrsubnet() derivation</span><span class="badge">Shareable link</span><span class="badge">No upload, no sign-up</span>
+      <span class="badge">AWS · Azure · GCP reserved addresses</span><span class="badge">Tier summary blocks</span><span class="badge">Overlap check</span><span class="badge">Design review</span><span class="badge">Terraform cidrsubnet() derivation</span><span class="badge">draw.io diagram export</span><span class="badge">Shareable link</span><span class="badge">No upload, no sign-up</span>
     </div>
     <div class="sponsor" id="sponsor"></div>
   </section>
@@ -387,6 +418,17 @@ body:not(.guided) .clouds b{font-size:.78rem}
             <button class="btn" id="replayBtn2">▶ Replay the build</button>
             <button class="btn" id="resetBtn">Start a new design</button>
           </div>
+          <div class="sharebox">
+            <div class="lbl">Take it with you</div>
+            <div class="row">
+              <button class="btn" id="drawioBtn" title="Download an editable diagram for draw.io / diagrams.net">⬇ draw.io diagram</button>
+              <button class="btn" id="drawioOpen" title="Open the diagram in app.diagrams.net in a new tab">Open in draw.io ↗</button>
+              <button class="btn" id="badgeBtn" title="Markdown for a README: a badge that opens this exact plan">Copy README badge</button>
+              <button class="btn" id="embedBtn" title="HTML that shows this plan, live, inside a blog post or wiki page">Copy embed code</button>
+            </div>
+            <textarea id="shareOut" class="mono" rows="3" readonly hidden aria-label="Copied snippet" spellcheck="false"></textarea>
+            <div class="hint">The draw.io file keeps region, network, zones and subnets as real containers, so you can keep editing it there. The badge and the embed carry the plan in the link itself; nothing is stored on a server.</div>
+          </div>
           <div class="hint">The map, zone layout, design review, subnet table and exports are below the blueprint. Everything stays in this tab - the share link reproduces the exact plan.</div>
           <div class="nav"><button class="btn" data-go="back">← Back</button><span></span></div>
         </div>
@@ -396,7 +438,7 @@ body:not(.guided) .clouds b{font-size:.78rem}
     <!-- RIGHT: the blueprint and the results -->
     <main class="stack" id="results">
       <div class="card" id="bpCard">
-        <div class="hd"><h2>Your network, as you build it</h2><div class="row"><span class="hint" id="bpNote"></span><button class="btn small" id="replayBtn" title="Play the build animation again">▶ Replay</button></div></div>
+        <div class="hd"><h2>Your network, as you build it</h2><div class="row"><span class="hint" id="bpNote"></span><button class="btn small" id="drawioBtn2" title="Download this diagram as an editable draw.io file">⬇ draw.io</button><button class="btn small" id="replayBtn" title="Play the build animation again">▶ Replay</button></div></div>
         <div class="bd">
           <svg class="bp" id="bp" role="img" aria-label="Network blueprint"></svg>
           <div class="bpstats" id="bpstats"></div>
@@ -423,7 +465,7 @@ body:not(.guided) .clouds b{font-size:.78rem}
         <div class="bd" id="checks"></div>
       </div>
 
-      <div class="card result">
+      <div class="card result" id="tblCard">
         <div class="hd"><h2>Subnet table</h2><button class="btn small" id="copyTable">Copy as Markdown</button></div>
         <div class="bd tblwrap"><table id="tbl"></table></div>
       </div>
@@ -468,14 +510,18 @@ body:not(.guided) .clouds b{font-size:.78rem}
         <li><b>Cost.</b> One NAT gateway per zone is the resilient layout; the review shows the monthly estimate (about $0.045 per hour per gateway plus $0.045 per GB) and reminds you that gateway endpoints for S3 and DynamoDB are free.</li>
       </ul>
 
+      <h3 style="margin-top:18px;font-size:1rem">Share it: draw.io diagram, README badge and embed</h3>
+      <p>A subnet plan is only useful when the rest of the team can see it, so the review step gives you three ways out besides the code exports. <b>draw.io diagram:</b> a <code>.drawio</code> file with the region, the VPC or VNet, the zones and every subnet as nested containers (CIDR, usable addresses, route type, and the reserved addresses as a tooltip), which you can keep editing in draw.io or drop into Confluence. <b>README badge:</b> one line of Markdown, <code>[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](link)</code>, that opens the exact plan a Terraform module creates. <b>Embed:</b> an <code>&lt;iframe&gt;</code> snippet that shows the live blueprint and subnet table inside a blog post or wiki page. In all three the plan travels inside the link or the file; nothing is stored on a server.</p>
+
       <h3 style="margin-top:18px;font-size:1rem">Frequently asked questions</h3>
-      <p class="hint">These are the short answers. The <a href="https://jhooq.com/tools/vpc-subnet-planner/faq/">full FAQ</a> answers the questions engineers actually ask on Stack Overflow, GitHub, Reddit and the cloud forums about subnet sizing, reserved addresses, overlap and exports, each with a screenshot of the tool solving it.</p>
+      <p class="hint">These are the short answers. The <a href="/tools/vpc-subnet-planner/faq/">full FAQ</a> answers the questions engineers actually ask on Stack Overflow, GitHub, Reddit and the cloud forums about subnet sizing, reserved addresses, overlap and exports, each with a screenshot of the tool solving it.</p>
       <div id="faq">
         <p><b>How many usable IP addresses does a /24 subnet have on AWS?</b><br>251. AWS reserves the first four addresses and the last address of every subnet, so a /24 (256 addresses) leaves 251 for your resources. Azure also reserves 5 (251 usable); Google Cloud reserves 4 (252 usable).</p>
         <p><b>What is the smallest subnet I can create?</b><br>/28 on AWS (16 addresses, 11 usable), /29 on Azure (8 addresses, 3 usable) and /29 on Google Cloud (8 addresses, 4 usable).</p>
         <p><b>Which CIDR should I use for a new VPC?</b><br>A /16 from a private range that no other network in your organisation uses - for example 10.10.0.0/16 for the first VPC, 10.11.0.0/16 for the next. Keep an inventory, because peering and Transit Gateway cannot connect networks whose ranges overlap.</p>
         <p><b>How big should subnets be for an EKS cluster?</b><br>With the Amazon VPC CNI every pod takes an address from the subnet, so plan nodes multiplied by pods per node per zone; a /19 per zone (8,187 usable) is a common starting point, and prefix delegation stretches it about 16 times. Overlay CNIs on AKS and GKE take pod addresses from a separate range, so only nodes consume subnet addresses. The <a href="/tools/kubernetes-ip-calculator/">Kubernetes IP Calculator</a> does this arithmetic per instance type and opens the result here.</p>
         <p><b>Why keep each tier contiguous?</b><br>If all private subnets live inside one /18, a single route, network ACL rule or firewall rule can match "all private subnets" instead of one rule per zone. It also makes future zones a matter of filling the reserved slot.</p>
+        <p><b>Can I export the VPC diagram to draw.io?</b><br>Yes. The review step and the Export card both have a draw.io button. It downloads a .drawio file in which the region, the VPC or VNet, every zone and every subnet are real containers with their CIDR, usable address count and route type, so the diagram stays editable in draw.io (diagrams.net). Existing networks are drawn beside it with a clear or overlaps line, and a link in the file reopens the plan in the planner.</p>
         <p><b>Does the tool upload my network design?</b><br>No. The planner is a single page that runs entirely in your browser. The share link stores your inputs in the URL fragment, which browsers never send to the server.</p>
         <p><b>Can I trust the Terraform it generates?</b><br>The export declares every subnet with cidrsubnet() so the addresses can be verified from the VPC CIDR, and the generated configuration is validated against the current AWS provider. Review the routing choices (NAT gateway per zone, isolated route table for databases, S3 gateway endpoint) before you apply, and add security groups and NACLs yourself.</p>
       </div>
@@ -488,6 +534,7 @@ body:not(.guided) .clouds b{font-size:.78rem}
    {"@type":"Question","name":"Which CIDR should I use for a new VPC?","acceptedAnswer":{"@type":"Answer","text":"A /16 from a private range that no other network in your organisation uses, for example 10.10.0.0/16 for the first VPC and 10.11.0.0/16 for the next. Keep an inventory, because peering and Transit Gateway cannot connect networks whose ranges overlap."}},
    {"@type":"Question","name":"How big should subnets be for an EKS cluster?","acceptedAnswer":{"@type":"Answer","text":"With the Amazon VPC CNI every pod takes an address from the subnet, so plan nodes multiplied by pods per node per zone; a /19 per zone (8,187 usable) is a common starting point, and prefix delegation stretches it about 16 times. Overlay CNIs on AKS and GKE take pod addresses from a separate range."}},
    {"@type":"Question","name":"Why keep each tier contiguous?","acceptedAnswer":{"@type":"Answer","text":"If all private subnets live inside one /18, a single route, network ACL rule or firewall rule can match all private subnets instead of one rule per zone, and future zones fill the reserved slot."}},
+   {"@type":"Question","name":"Can I export the VPC diagram to draw.io?","acceptedAnswer":{"@type":"Answer","text":"Yes. The review step and the Export card both have a draw.io button. It downloads a .drawio file in which the region, the VPC or VNet, every zone and every subnet are real containers with their CIDR, usable address count and route type, so the diagram stays editable in draw.io (diagrams.net). Existing networks are drawn beside it with a clear or overlaps line, and a link in the file reopens the plan in the planner."}},
    {"@type":"Question","name":"Does the tool upload my network design?","acceptedAnswer":{"@type":"Answer","text":"No. The planner runs entirely in your browser. The share link stores your inputs in the URL fragment, which browsers never send to the server."}},
    {"@type":"Question","name":"Can I trust the Terraform it generates?","acceptedAnswer":{"@type":"Answer","text":"The export declares every subnet with cidrsubnet() so the addresses can be verified from the VPC CIDR, and the generated configuration is validated against the current AWS provider. Review the routing choices before you apply and add security groups and NACLs yourself."}}
   ]}
@@ -732,7 +779,72 @@ function gcloud(R){
 function csv(R){return ['name,tier,role,zone,cidr,first,last,total,usable,reserved',...R.subnets.map(s=>[s.name,s.tier.n,s.tier.r,s.future?'future':zoneName(s.z),s.cidr,s.first,s.last,s.total,s.usable,s.reserved.length].join(','))].join('\n');}
 function md(R){return ['| Name | Tier | Zone | CIDR | Range | Usable |','|---|---|---|---|---|---|',...R.subnets.map(s=>`| ${s.name} | ${s.tier.n} (${ROLES[s.tier.r].l}) | ${s.future?'future':zoneName(s.z)} | \`${s.cidr}\` | ${s.first} - ${s.last} | ${fmt(s.usable)} |`),...R.free.map(f=>`| free | - | - | \`${cidrStr(f.base,f.prefix)}\` | - | ${fmt(size(f.prefix))} addresses |`)].join('\n');}
 function json(R){return JSON.stringify({tool:'jhooq.com VPC Subnet Planner',cloud:S.cloud,network:cidrStr(R.vpc.base,R.vpc.prefix),zones:R.zones,tiers:R.tiers.map(t=>({name:t.n,role:t.r,prefix:t.prefix})),subnets:R.subnets.map(s=>({name:s.name,tier:s.tier.n,role:s.tier.r,zone:s.future?'future':zoneName(s.z),cidr:s.cidr,first:s.first,last:s.last,usable:s.usable,reserved:s.reserved.map(r=>({ip:n2ip(r[0]),use:r[1]}))})),free:R.free.map(f=>cidrStr(f.base,f.prefix))},null,2);}
-const TABS={terraform:{l:'Terraform',f:R=>S.cloud==='aws'?tfAws(R):S.cloud==='azure'?azureCli(R):S.cloud==='gcp'?gcloud(R):tfAws(R),ext:'tf'},cloudformation:{l:'CloudFormation',f:cfnAws,ext:'yaml',aws:true},azure:{l:'Azure CLI / Bicep',f:azureCli,ext:'sh'},gcp:{l:'gcloud',f:gcloud,ext:'sh'},markdown:{l:'Markdown',f:md,ext:'md'},csv:{l:'CSV',f:csv,ext:'csv'},json:{l:'JSON',f:json,ext:'json'}};
+/* ===================== share link, badge, embed, draw.io (1.3.0) ===================== */
+const TOOL_URL='https://jhooq.com/tools/vpc-subnet-planner/';
+const TCOLHEX=['#3f6fd8','#7c4ddb','#1d9a6c','#d98a0b','#0e9aa7','#d6409f','#8a6d3b','#4b5563'];
+const hx=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const xa=s=>hx(s).replace(/"/g,'&quot;').replace(/\n/g,'&#10;');
+// the plan as a URL fragment; over = fields to override (a shared plan always opens on the review step)
+function encState(over){const s=Object.assign({c:S.cloud,a:S.addr,p:S.pfx,z:S.az,f:S.futureAz?1:0,k:S.contig?1:0,g:S.growth,e:S.existing,t:S.tiers.map(t=>[t.n,t.r,t.m,t.v]),r:S.routing?1:0,s:S.step,v:S.view==='expert'?'x':'g'},over||{});return btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/=+$/,'');}
+const shareUrl=()=>TOOL_URL+'#'+encState({s:6});
+const planTitle=R=>`${R.cloud.name} ${S.cloud==='azure'?'VNet':S.cloud==='generic'?'network':'VPC'} ${cidrStr(R.vpc.base,R.vpc.prefix)}`;
+function badgeMarkdown(){return `[![Open in VPC Subnet Planner](${TOOL_URL}badge.svg)](${shareUrl()})`;}
+function embedCode(R){const h=Math.min(900,Math.max(420,300+R.tiers.length*70+R.subnets.length*34));
+  return `<iframe src="${TOOL_URL}?embed=1#${encState({s:6})}" title="${xa(planTitle(R))} subnet plan" width="100%" height="${h}" loading="lazy" style="border:1px solid #d9dee8;border-radius:12px"></iframe>\n<p><a href="${shareUrl()}">Open this plan in the VPC Subnet Planner on jhooq.com</a></p>`;}
+// draw.io (diagrams.net) file: region > VPC > zone > subnet as real containers, so the diagram stays editable there
+function drawio(R){
+  if(!R.vpc||!R.subnets.length)return '<!-- add at least one tier to get a diagram -->';
+  const C=R.cloud,aws=S.cloud==='aws',v=R.vpc,tiers=R.tiers,lanes=C.zones?R.slots:1;
+  const LW=C.zones?230:460,LG=20,PAD=30,ROWH=78,ROWG=12,HEAD=36,LTOP=50;
+  const hasPub=tiers.some(t=>t.r==='public');
+  const laneH=HEAD+tiers.length*(ROWH+ROWG)+4,freeH=R.free.length?44:0;
+  const vpcW=PAD*2+lanes*LW+(lanes-1)*LG,vpcH=LTOP+laneH+freeH+PAD;
+  const RX=40,RY=hasPub?170:70,regW=vpcW+60,regH=vpcH+80;
+  const ex=R.existing.slice(0,8),EXW=260,exX=RX+regW+120;
+  const W=RX+regW+(ex.length?120+EXW:0)+40,H=RY+regH+90;
+  const pts='points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];';
+  const grp=pts+'outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;';
+  const box='rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=none;verticalAlign=top;align=left;spacingLeft=12;spacingTop=4;fontSize=12;';
+  const ST={
+    region:aws?grp+'grIcon=mxgraph.aws4.group_region;strokeColor=#00A4A6;fillColor=none;fontColor=#147EBA;dashed=1;':box+'strokeColor=#9aa3b8;dashed=1;',
+    vpc:aws?grp+'grIcon=mxgraph.aws4.group_vpc2;strokeColor=#8C4FFF;fillColor=none;fontColor=#8C4FFF;dashed=0;fontStyle=1;':box+'strokeColor=#7c4ddb;strokeWidth=2;fontStyle=1;',
+    lane:'rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#147EBA;fontColor=#147EBA;dashed=1;verticalAlign=top;fontSize=12;',
+    laneFut:'rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=none;strokeColor=#9aa3b8;fontColor=#9aa3b8;dashed=1;dashPattern=2 4;verticalAlign=top;fontSize=12;',
+    sub:(hex,fut)=>`rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=${hex};fillOpacity=14;strokeColor=${hex};strokeWidth=1.5;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fontSize=12;${fut?'dashed=1;':''}`,
+    note:'text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=11;fontColor=#6b7280;',
+    cloud:'ellipse;shape=cloud;whiteSpace=wrap;html=1;fontSize=12;',
+    pill:'rounded=1;arcSize=50;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;strokeColor=#3f6fd8;',
+    ext:hit=>`rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fontSize=12;strokeColor=${hit?'#d92d20':'#9aa3b8'};${hit?'fillColor=#d92d20;fillOpacity=10;':''}`,
+    edge:(col,dash)=>`edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;strokeColor=${col};fontColor=${col};fontStyle=1;fontSize=11;${dash?'dashed=1;':''}`,
+    link:'endArrow=none;html=1;strokeColor=#6b7280;'
+  };
+  const out=[];const geo=(x,y,w,h)=>`<mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry"/>`;
+  const V=(id,label,style,parent,x,y,w,h,tip,link)=>out.push((tip||link)
+    ?`<UserObject label="${xa(label)}"${tip?` tooltip="${xa(tip)}"`:''}${link?` link="${xa(link)}"`:''} id="${id}"><mxCell style="${style}" vertex="1" parent="${parent}">${geo(x,y,w,h)}</mxCell></UserObject>`
+    :`<mxCell id="${id}" value="${xa(label)}" style="${style}" vertex="1" parent="${parent}">${geo(x,y,w,h)}</mxCell>`);
+  const E=(id,label,style,src,tgt)=>out.push(`<mxCell id="${id}" value="${xa(label)}" style="${style}" edge="1" parent="1" source="${src}" target="${tgt}"><mxGeometry relative="1" as="geometry"/></mxCell>`);
+  const vWord=S.cloud==='azure'?'VNet':S.cloud==='gcp'?'VPC (custom mode)':S.cloud==='generic'?'Network':'VPC';
+  V('region',`${hx(C.name)} ${C.zones?(aws?'region':'site'):S.cloud==='azure'?'region - subnets span all zones':'region - subnets are regional'}`,ST.region,'1',RX,RY,regW,regH);
+  V('vpc',`${vWord} ${cidrStr(v.base,v.prefix)} &#160; ${fmt(size(v.prefix))} addresses`,ST.vpc,'region',30,50,vpcW,vpcH);
+  if(hasPub){const gw=aws||S.cloud==='generic'?'Internet gateway':'Public endpoint';const ix=RX+30+vpcW-190;
+    V('internet','Internet',ST.cloud,'1',ix,RY-150,120,70);V('igw',gw,ST.pill,'1',ix-10,RY-50,140,28);E('e-igw','',ST.link,'internet','igw');E('e-vpc','',ST.link+`exitX=0.5;exitY=1;entryX=${((vpcW-190+60)/vpcW).toFixed(4)};entryY=0;`,'igw','vpc');}
+  for(let z=0;z<lanes;z++){const fut=C.zones&&z>=R.zones;const lid='zone-'+z;
+    V(lid,C.zones?(fut?'future zone (reserved)':`${hx(C.zoneWord)} ${zoneName(z)}`):(S.cloud==='azure'?'one subnet per tier':'regional subnets'),fut?ST.laneFut:ST.lane,'vpc',PAD+z*(LW+LG),LTOP,LW,laneH);
+    tiers.forEach((t,i)=>{const s=R.subnets.find(x=>x.tier.i===t.i&&x.z===z);if(!s)return;const hex=TCOLHEX[t.i%TCOLHEX.length];
+      const route=s.future?'reserved for a future zone':(aws||S.cloud==='generic')&&t.r==='public'&&S.routing?'internet gateway route · NAT gateway':t.r==='public'?'public':(t.r==='data'||t.r==='isolated')?'no internet route':t.r==='transit'?'Transit Gateway attachments':(aws&&S.routing?'egress through the zone NAT gateway':'private');
+      const label=`<b>${hx(s.name)}</b> &#160;<font color="${hex}" style="font-size:10px"><b>${ROLES[t.r].l.toUpperCase()}</b></font><br><font face="Courier New">${s.cidr}</font><br><font style="font-size:11px" color="#6b7280">${fmt(s.usable)} usable · ${hx(route)}</font>`;
+      const tip=`${s.name} ${s.cidr}\n${s.first} - ${s.last}\n${fmt(s.total)} addresses, ${fmt(s.usable)} usable\nReserved by ${C.name}: ${s.reserved.map(r=>n2ip(r[0])+' '+r[1]).join('; ')}`;
+      V(`sn-${t.i}-${z}`,label,ST.sub(hex,s.future),lid,10,HEAD+i*(ROWH+ROWG),LW-20,ROWH,tip);});}
+  if(freeH){const list=R.free.map(f=>cidrStr(f.base,f.prefix));
+    V('free',`<b>Free for later:</b> ${list.slice(0,6).join(', ')}${list.length>6?` +${list.length-6} more`:''} (${Math.round((R.total-R.used)/R.total*100)}% of the network)`,ST.note,'vpc',PAD,LTOP+laneH+8,vpcW-PAD*2,30);}
+  ex.forEach((e,i)=>{const id='ext-'+i;const hit=!!e.hit;
+    V(id,`<b>${hx(e.label||(e.bad?'cannot parse':'existing network'))}</b><br><font face="Courier New">${hx(e.raw)}</font>`,ST.ext(hit),'1',exX,RY+50+i*70,EXW,50);
+    if(!e.bad)E('e-ext-'+i,hit?'OVERLAPS':'clear',ST.edge(hit?'#d92d20':'#1d9a6c',!hit)+`exitX=1;exitY=${Math.min(.98,(i*70+25)/vpcH).toFixed(4)};entryX=0;entryY=0.5;`,'vpc',id);});
+  V('credit',`${hx(planTitle(R))} · ${R.subnets.filter(s=>!s.future).length} subnets · planned with the VPC Subnet Planner on jhooq.com (click to reopen and edit this plan)`,ST.note,'1',RX,RY+regH+20,Math.max(regW,560),30,'',shareUrl());
+  return `<mxfile host="jhooq.com" agent="jhooq.com VPC Subnet Planner" type="device">\n <diagram id="vpc-subnet-plan" name="${xa(planTitle(R))}">\n  <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="${Math.max(W,850)}" pageHeight="${Math.max(H,600)}" math="0" shadow="0">\n   <root>\n    <mxCell id="0"/>\n    <mxCell id="1" parent="0"/>\n    ${out.join('\n    ')}\n   </root>\n  </mxGraphModel>\n </diagram>\n</mxfile>`;
+}
+const drawioOpenUrl=R=>'https://app.diagrams.net/?splash=0#R'+encodeURIComponent(drawio(R));
+const TABS={terraform:{l:'Terraform',f:R=>S.cloud==='aws'?tfAws(R):S.cloud==='azure'?azureCli(R):S.cloud==='gcp'?gcloud(R):tfAws(R),ext:'tf'},cloudformation:{l:'CloudFormation',f:cfnAws,ext:'yaml',aws:true},azure:{l:'Azure CLI / Bicep',f:azureCli,ext:'sh'},gcp:{l:'gcloud',f:gcloud,ext:'sh'},markdown:{l:'Markdown',f:md,ext:'md'},csv:{l:'CSV',f:csv,ext:'csv'},json:{l:'JSON',f:json,ext:'json'},drawio:{l:'draw.io',f:drawio,ext:'drawio'}};
 
 /* ===================== rendering ===================== */
 let R=null;
@@ -747,6 +859,7 @@ function render(){
     const sn=$('snap');if(sn)sn.onclick=e=>{e.preventDefault();S.addr=n2ip(v.base);$('addr').value=S.addr;render();};}
   $('netWord').textContent=C.zones?(S.cloud==='aws'?'(VPC)':'(network)'):S.cloud==='azure'?'(VNet address space)':'(address plan - a GCP VPC has no CIDR of its own)';
   renderPresets();renderTiers();renderKpis();renderMap();renderZones();renderChecks();renderTable();renderExport();renderTeach();renderBlueprint();renderStepper();renderSummary();saveHash();
+  if(EMBED)$('embedOpen').href=shareUrl();
 }
 function renderPresets(){
   const pr=$('presets');pr.innerHTML='';const cur=JSON.stringify(S.tiers.map(t=>[t.n,t.r,t.m,+t.v]));
@@ -838,7 +951,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600);}
 
 /* ===================== state <-> url ===================== */
-function saveHash(){try{const s={c:S.cloud,a:S.addr,p:S.pfx,z:S.az,f:S.futureAz?1:0,k:S.contig?1:0,g:S.growth,e:S.existing,t:S.tiers.map(t=>[t.n,t.r,t.m,t.v]),r:S.routing?1:0,s:S.step,v:S.view==='expert'?'x':'g'};history.replaceState(null,'','#'+btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/=+$/,''));}catch(e){}}
+function saveHash(){try{if(EMBED)return;history.replaceState(null,'','#'+encState());}catch(e){}}
 function loadHash(){try{const h=location.hash.slice(1);if(!h)return false;const s=JSON.parse(decodeURIComponent(escape(atob(h))));S.cloud=s.c in CLOUDS?s.c:'aws';S.addr=s.a||'10.0.0.0';S.pfx=+s.p||16;S.az=+s.z||3;S.futureAz=!!s.f;S.contig=s.k!==0;S.growth=+s.g||0;S.existing=s.e||'';S.routing=s.r!==0;if(Array.isArray(s.t)&&s.t.length)S.tiers=s.t.map(t=>({n:t[0],r:t[1]in ROLES?t[1]:'private',m:t[2]==='hosts'?'hosts':'prefix',v:+t[3]}));
   S.view=s.v==='x'?'expert':'guided';S.step=s.s?Math.max(1,Math.min(6,+s.s)):6;return true;}catch(e){return false;}}
 function syncInputs(){
@@ -853,7 +966,7 @@ function setStep(n,dir){n=Math.max(1,Math.min(6,n));if(stepSkipped(n))n+=dir<0?-
   render();const bar=$('stepbar');if(bar&&window.scrollY>bar.offsetTop)bar.scrollIntoView({behavior:'smooth',block:'start'});}
 function canAdvance(){if(S.step===2&&(!R.vpc||R.errors.some(e=>e.startsWith('Enter')))){toast('Enter a valid IPv4 address first, for example 10.0.0.0');$('addr').focus();return false;}
   if(S.step===4&&!S.tiers.length){toast('Add at least one tier');return false;}return true;}
-function setView(v){S.view=v;document.body.classList.toggle('guided',v==='guided');$('modeBtn').textContent=v==='guided'?'Expert view':'Guided view';try{localStorage.setItem('jq-view',v)}catch(e){}
+function setView(v){S.view=v;document.body.classList.toggle('guided',v==='guided');$('modeBtn').textContent=v==='guided'?'Expert view':'Guided view';if(!EMBED)try{localStorage.setItem('jq-view',v)}catch(e){}
   if(v==='guided')setStep(S.step,1);else{document.body.classList.remove('final');render();}}
 function renderStepper(){
   const ol=$('stepper');ol.innerHTML='';const C=R.cloud;const vis=visibleSteps();
@@ -920,9 +1033,18 @@ function resetDesign(){const keep={view:S.view};S=defaultState();S.view=keep.vie
 
 /* ===================== wiring ===================== */
 function seg(id,get,set){const el=$(id);el.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===String(get()));b.onclick=()=>{set(b.dataset.v);el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));render();};});}
+// ?embed=1: read-only view for an iframe on someone else's page (blueprint + subnet table + a link back)
+const EMBED=/[?&]embed=1\b/.test(location.search);
+// the snippet is always shown under the buttons, so it can be read and copied by hand when the clipboard is blocked
+function copyText(t,msg){const o=$('shareOut');o.hidden=false;o.value=t;const no=()=>{o.focus();o.select();toast('Select the text below and copy it');};try{navigator.clipboard.writeText(t).then(()=>toast(msg),no);}catch(e){no();}}
+function needPlan(){if(R&&R.vpc&&R.subnets.length)return true;toast('Add at least one tier first');return false;}
+function saveDrawio(){if(!needPlan())return;const name=`vpc-plan-${S.addr.replace(/\./g,'-')}-${S.pfx}.drawio`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([drawio(R)],{type:'application/xml'}));a.download=name;a.click();toast('Downloaded '+name);}
 function init(){
   const fromHash=loadHash();
-  if(!fromHash){try{const v=localStorage.getItem('jq-view');if(v==='expert'||v==='guided')S.view=v;}catch(e){}}
+  if(EMBED){document.body.classList.add('embed');S.view='expert';S.step=6;const m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m);
+    const th=/[?&]theme=(dark|light)\b/.exec(location.search);if(th)try{localStorage.setItem('jq-theme',th[1])}catch(e){}
+    gtag('event','planner_click',{planner_action:'embed_view',planner_cloud:S.cloud,planner_tab:''});}
+  if(!fromHash&&!EMBED){try{const v=localStorage.getItem('jq-view');if(v==='expert'||v==='guided')S.view=v;}catch(e){}}
   syncInputs();
   seg('cloudSeg',()=>S.cloud,v=>{S.cloud=v;const C=CLOUDS[v];if(S.pfx<C.vpcMin)S.pfx=C.vpcMin;if(S.pfx>C.vpcMax)S.pfx=C.vpcMax;$('pfx').value=S.pfx;});
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='next'){if(!canAdvance())return;setStep(S.step+1,1);}else setStep(S.step-1,-1);});
@@ -942,9 +1064,15 @@ function init(){
   $('copyTable').onclick=()=>navigator.clipboard.writeText(md(R)).then(()=>toast('Markdown table copied'));
   $('shareBtn').onclick=()=>{saveHash();navigator.clipboard.writeText(location.href).then(()=>toast('Link copied - it reproduces this exact plan'));};
   $('printBtn').onclick=()=>window.print();
-  const th=localStorage.getItem('jq-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');setTheme(th);
+  $('drawioBtn').onclick=saveDrawio;$('drawioBtn2').onclick=saveDrawio;
+  $('drawioOpen').onclick=()=>{if(needPlan())window.open(drawioOpenUrl(R),'_blank','noopener');};
+  $('badgeBtn').onclick=()=>{if(needPlan())copyText(badgeMarkdown(),'Badge Markdown copied - paste it into a README');};
+  $('embedBtn').onclick=()=>{if(needPlan())copyText(embedCode(R),'Embed code copied - paste it into your page');};
+  // storage can be blocked inside a third-party iframe; the tool must still draw
+  const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+  const th=ls('jq-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');setTheme(th);
   $('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-  const teach=localStorage.getItem('jq-teach')==='1';setTeach(teach);$('teachBtn').onclick=()=>setTeach(document.documentElement.dataset.teach!=='1');
+  const teach=!EMBED&&ls('jq-teach')==='1';setTeach(teach);$('teachBtn').onclick=()=>setTeach(document.documentElement.dataset.teach!=='1');
   setView(S.view);
 }
 function setTheme(t){document.documentElement.dataset.theme=t;$('themeBtn').textContent=t==='dark'?'☀️':'🌙';try{localStorage.setItem('jq-theme',t)}catch(e){}if(R)renderBlueprint();}

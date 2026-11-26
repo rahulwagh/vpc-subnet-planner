@@ -24,7 +24,7 @@ const SCENARIOS = [
 ];
 
 const files = { aws: { 'main.tf': 'tfAws', 'template.yaml': 'cfnAws' }, azure: { 'azure.sh': 'azureCli' }, gcp: { 'gcloud.sh': 'gcloud' } };
-const common = { 'subnets.csv': 'csv', 'subnets.json': 'json', 'subnets.md': 'md' };
+const common = { 'subnets.csv': 'csv', 'subnets.json': 'json', 'subnets.md': 'md', 'diagram.drawio': 'drawio' };
 
 for (const sc of SCENARIOS) {
   e.configure({ cloud: sc.cloud, addr: sc.addr, pfx: sc.pfx, az: sc.az, futureAz: !!sc.futureAz, contig: true, growth: sc.growth ?? 50, existing: '', routing: true, preset: sc.preset });
@@ -39,7 +39,11 @@ for (const sc of SCENARIOS) {
 
 ${sc.about}
 
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#${hash})
+
 Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#${hash}
+
+The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 
 ## Plan
 

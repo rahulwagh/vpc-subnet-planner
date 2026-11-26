@@ -12,6 +12,7 @@ Every export is generated from the same plan object, so the CIDRs are identical 
 | Markdown | all | Table of name, tier, zone, CIDR, range and usable hosts, plus the free blocks | - |
 | CSV | all | `name,tier,role,zone,cidr,first,last,total,usable,reserved` | - |
 | JSON | all | Full plan including the reserved addresses of every subnet with their purpose | `JSON.parse` in CI |
+| draw.io | all | An uncompressed `.drawio` (mxfile) diagram: region > VPC or VNet > zone > subnet as nested containers, the Internet and gateway node for public tiers, existing networks with `clear` / `OVERLAPS` connectors, free blocks, and a link back to the plan. AWS plans use draw.io's built-in AWS group shapes for the region and the VPC; subnets keep the planner's tier colours. The same XML feeds "Open in draw.io" (`https://app.diagrams.net/#R<url-encoded xml>`, the diagram travels in the fragment) | structure checked by the engine tests; opened in app.diagrams.net before release |
 
 ## The Terraform routing choices, and why
 

@@ -2,7 +2,11 @@
 
 AWS, sized by hosts: 50 web, 800 app and 20 database hosts per zone with 50% growth headroom, two zones plus a reserved third.
 
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjE3Mi4xNi4wLjAiLCJwIjoxNiwieiI6MiwiZiI6MSwiayI6MSwiZyI6NTAsImUiOiIiLCJ0IjpbWyJ3ZWIiLCJwdWJsaWMiLCJob3N0cyIsNTBdLFsiYXBwIiwicHJpdmF0ZSIsImhvc3RzIiw4MDBdLFsiZGIiLCJkYXRhIiwiaG9zdHMiLDIwXV0sInIiOjF9)
+
 Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjE3Mi4xNi4wLjAiLCJwIjoxNiwieiI6MiwiZiI6MSwiayI6MSwiZyI6NTAsImUiOiIiLCJ0IjpbWyJ3ZWIiLCJwdWJsaWMiLCJob3N0cyIsNTBdLFsiYXBwIiwicHJpdmF0ZSIsImhvc3RzIiw4MDBdLFsiZGIiLCJkYXRhIiwiaG9zdHMiLDIwXV0sInIiOjF9
+
+The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 
 ## Plan
 

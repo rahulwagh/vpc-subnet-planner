@@ -2,7 +2,11 @@
 
 Azure, 10.20.0.0/16. Azure subnets span all zones, so each tier is one subnet; 5 addresses reserved per subnet.
 
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXp1cmUiLCJhIjoiMTAuMjAuMC4wIiwicCI6MTYsInoiOjMsImYiOjAsImsiOjEsImciOjUwLCJlIjoiIiwidCI6W1sicHVibGljIiwicHVibGljIiwicHJlZml4IiwyNF0sWyJwcml2YXRlIiwicHJpdmF0ZSIsInByZWZpeCIsMjBdLFsiZGF0YWJhc2UiLCJkYXRhIiwicHJlZml4IiwyNF1dLCJyIjoxfQ)
+
 Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXp1cmUiLCJhIjoiMTAuMjAuMC4wIiwicCI6MTYsInoiOjMsImYiOjAsImsiOjEsImciOjUwLCJlIjoiIiwidCI6W1sicHVibGljIiwicHVibGljIiwicHJlZml4IiwyNF0sWyJwcml2YXRlIiwicHJpdmF0ZSIsInByZWZpeCIsMjBdLFsiZGF0YWJhc2UiLCJkYXRhIiwicHJlZml4IiwyNF1dLCJyIjoxfQ
+
+The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 
 ## Plan
 

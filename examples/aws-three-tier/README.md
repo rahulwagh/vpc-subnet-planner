@@ -2,7 +2,11 @@
 
 AWS, 10.0.0.0/16, three Availability Zones plus a reserved fourth-zone slot, public /24, private /20 and database /24 per zone.
 
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjAuMC4wIiwicCI6MTYsInoiOjMsImYiOjEsImsiOjEsImciOjUwLCJlIjoiIiwidCI6W1sicHVibGljIiwicHVibGljIiwicHJlZml4IiwyNF0sWyJwcml2YXRlIiwicHJpdmF0ZSIsInByZWZpeCIsMjBdLFsiZGF0YWJhc2UiLCJkYXRhIiwicHJlZml4IiwyNF1dLCJyIjoxfQ)
+
 Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjAuMC4wIiwicCI6MTYsInoiOjMsImYiOjEsImsiOjEsImciOjUwLCJlIjoiIiwidCI6W1sicHVibGljIiwicHVibGljIiwicHJlZml4IiwyNF0sWyJwcml2YXRlIiwicHJpdmF0ZSIsInByZWZpeCIsMjBdLFsiZGF0YWJhc2UiLCJkYXRhIiwicHJlZml4IiwyNF1dLCJyIjoxfQ
+
+The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 
 ## Plan
 

@@ -184,3 +184,60 @@ test('the other exporters cover every subnet', () => {
   e.configure({ ...base, cloud: 'gcp', preset: 'Three tier (web, app, data)' });
   assert.equal((e.gcloud(e.run()).match(/gcloud compute networks subnets create/g) || []).length, 3);
 });
+
+test('draw.io export is balanced XML with one cell per subnet inside its zone container', () => {
+  const e = fresh({ futureAz: true, existing: '10.1.0.0/16 on-prem\n10.0.0.0/8 corporate' });
+  const R = e.run();
+  const x = e.drawio(R);
+  assert.match(x, /^<mxfile /);
+  assert.match(x, /<\/mxfile>$/);
+  // every opened element is closed (self-closing ones excluded)
+  const open = (x.match(/<(?!\/)[A-Za-z][^>]*[^\/]>/g) || []).length;
+  const close = (x.match(/<\/[A-Za-z]+>/g) || []).length;
+  assert.equal(open, close, 'open and close tags balance');
+  const ids = [...x.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length, 'cell ids are unique');
+  assert.equal(ids.filter(i => i.startsWith('sn-')).length, 12, '3 tiers x (3 zones + 1 reserved)');
+  assert.equal(ids.filter(i => i.startsWith('zone-')).length, 4);
+  for (const s of R.subnets) assert.ok(x.includes(s.cidr), s.cidr + ' is in the diagram');
+  // subnets sit in their zone, zones in the VPC, the VPC in the region
+  assert.match(x, /id="sn-0-2"><mxCell [^>]*parent="zone-2"/);
+  assert.match(x, /id="zone-2"[^>]*parent="vpc"/);
+  assert.match(x, /id="vpc"[^>]*parent="region"/);
+  assert.match(x, /value="OVERLAPS"[^>]*source="vpc" target="ext-1"/);
+  assert.match(x, /value="clear"[^>]*source="vpc" target="ext-0"/);
+  assert.ok(x.includes(' link="https://jhooq.com/tools/vpc-subnet-planner/#'), 'the file links back to the plan');
+  assert.ok(!/[<>]/.test(x.replace(/<[^<>]*>/g, '')), 'no stray angle brackets outside tags');
+});
+
+test('draw.io export for Azure and Google Cloud has one lane and no AWS shapes', () => {
+  for (const cloud of ['azure', 'gcp']) {
+    const e = fresh({ cloud });
+    const x = e.drawio(e.run());
+    assert.equal((x.match(/ id="zone-/g) || []).length, 1, cloud);
+    assert.equal((x.match(/ id="sn-/g) || []).length, 3, cloud);
+    assert.ok(!x.includes('mxgraph.aws4'), cloud);
+  }
+});
+
+test('tier names with markup characters are escaped in the draw.io export', () => {
+  const e = fresh();
+  e.S.tiers[0].n = 'web<&">';
+  const x = e.drawio(e.run());
+  assert.ok(x.includes('web&amp;lt;&amp;amp;&quot;&amp;gt;-a'), 'label is HTML-escaped, then attribute-escaped');
+  assert.ok(!x.includes('web<'), 'no raw markup');
+});
+
+test('badge and embed snippets carry the plan in the fragment and decode back to it', () => {
+  const e = fresh({ addr: '10.42.0.0', az: 2 });
+  const R = e.run();
+  const badge = e.badgeMarkdown();
+  const m = badge.match(/^\[!\[Open in VPC Subnet Planner\]\(https:\/\/jhooq\.com\/tools\/vpc-subnet-planner\/badge\.svg\)\]\(https:\/\/jhooq\.com\/tools\/vpc-subnet-planner\/#([A-Za-z0-9+\/]+)\)$/);
+  assert.ok(m, badge);
+  const state = JSON.parse(Buffer.from(m[1], 'base64').toString('utf8'));
+  assert.equal(state.a, '10.42.0.0'); assert.equal(state.z, 2); assert.equal(state.s, 6, 'a shared plan opens on the review step');
+  const embed = e.embedCode(R);
+  assert.match(embed, /^<iframe src="https:\/\/jhooq\.com\/tools\/vpc-subnet-planner\/\?embed=1#/);
+  assert.ok(embed.includes('#' + m[1] + '"'), 'same plan as the badge');
+  assert.match(embed, /<a href="[^"]+">Open this plan in the VPC Subnet Planner on jhooq\.com<\/a>/);
+});

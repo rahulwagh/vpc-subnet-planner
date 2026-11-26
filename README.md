@@ -3,6 +3,7 @@
 [![ci](https://github.com/rahulwagh/vpc-subnet-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/rahulwagh/vpc-subnet-planner/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live tool](https://img.shields.io/badge/live-jhooq.com%2Ftools%2Fvpc--subnet--planner-7c4ddb)](https://jhooq.com/tools/vpc-subnet-planner/)
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/)
 
 **Design a multi-zone VPC, VNet or Google Cloud address plan the way it should be designed** - see the whole address space as a map, let the planner pack and align every subnet, check the design against the networks you already have, and leave with Terraform, CloudFormation, Azure CLI or gcloud you can run.
 
@@ -43,6 +44,8 @@ Most subnet calculators split a range into equal parts and tell you the first an
 | **Overlap check with suggestions** | paste every VPC, VNet, office and partner range; the review fails on overlap and proposes free blocks of the same size |
 | **Design review with a score** | RFC 1918, VPC size limits, ALB minimums, zone count, headroom, NAT gateway cost, EKS node capacity, alignment padding |
 | **Exports that validate** | Terraform with `cidrsubnet()` per subnet and per-zone NAT routing, CloudFormation, Azure CLI / Bicep, gcloud, Markdown, CSV, JSON |
+| **draw.io diagram** | region, VPC, zones and subnets as nested, editable containers - the picture for the design doc without redrawing it |
+| **README badge and embed** | one line of Markdown that opens the exact plan a module creates; an `<iframe>` snippet that shows the live plan in a blog post or wiki |
 | **Share link** | the whole plan is encoded in the URL fragment - no server, no account, no storage |
 | **Teach-me mode** | every card explains the concept and links the companion video and tutorial |
 
@@ -65,6 +68,31 @@ Example plans you can open straight away (each example folder below carries its 
 | AWS sized by hosts (50 / 800 / 20 per zone, 50 % growth) | [examples/aws-by-hosts](examples/aws-by-hosts/README.md) |
 | Azure three-tier VNet | [examples/azure-three-tier](examples/azure-three-tier/README.md) |
 | Google Cloud three-tier | [examples/gcp-three-tier](examples/gcp-three-tier/README.md) |
+
+## Share a plan: draw.io, README badge, embed
+
+A plan nobody else can see is not much of a plan, so the review step has three ways to take it out of the tool. In all three the plan travels inside the file or the link; nothing is stored on a server.
+
+**draw.io diagram.** "draw.io diagram" downloads a `.drawio` file; "Open in draw.io" opens the same diagram in [app.diagrams.net](https://app.diagrams.net/) directly. Region, VPC (or VNet), zones and subnets are real nested containers, so moving the VPC moves everything in it, and each subnet carries its CIDR, usable count, route type and (as a tooltip) its reserved addresses. Existing networks sit beside the VPC with a `clear` or `OVERLAPS` connector. A line under the diagram links back to the plan.
+
+![The exported AWS plan opened in draw.io: region, VPC 10.0.0.0/16, three zones and a reserved fourth, nine subnets, two existing networks](docs/img/planner-drawio-export.png)
+
+**README badge.** "Copy README badge" gives one line of Markdown for the README of the Terraform module (or the wiki page) that builds the network:
+
+```markdown
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#<your plan>)
+```
+
+A reviewer clicks it and sees the address map, the design review and the free blocks for that exact network. Every folder under [examples/](examples/) carries one.
+
+**Embed.** "Copy embed code" gives an `<iframe>` that shows the live blueprint and the subnet table, read-only, with a link that opens the plan for editing:
+
+```html
+<iframe src="https://jhooq.com/tools/vpc-subnet-planner/?embed=1#<your plan>" title="AWS VPC 10.0.0.0/16 subnet plan" width="100%" height="700" loading="lazy" style="border:1px solid #d9dee8;border-radius:12px"></iframe>
+<p><a href="https://jhooq.com/tools/vpc-subnet-planner/#<your plan>">Open this plan in the VPC Subnet Planner on jhooq.com</a></p>
+```
+
+Add `&theme=dark` or `&theme=light` after `embed=1` to pin the colours; without it the embed follows the reader's system setting.
 
 ## How the planner works
 

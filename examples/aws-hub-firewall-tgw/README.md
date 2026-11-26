@@ -2,7 +2,11 @@
 
 AWS inspection hub, 10.255.0.0/20, three zones, /26 firewall and public subnets and /28 Transit Gateway attachment subnets.
 
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjI1NS4wLjAiLCJwIjoyMCwieiI6MywiZiI6MCwiayI6MSwiZyI6NTAsImUiOiIiLCJ0IjpbWyJmaXJld2FsbCIsInByaXZhdGUiLCJwcmVmaXgiLDI2XSxbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjZdLFsidGd3LWF0dGFjaCIsInRyYW5zaXQiLCJwcmVmaXgiLDI4XV0sInIiOjF9)
+
 Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjI1NS4wLjAiLCJwIjoyMCwieiI6MywiZiI6MCwiayI6MSwiZyI6NTAsImUiOiIiLCJ0IjpbWyJmaXJld2FsbCIsInByaXZhdGUiLCJwcmVmaXgiLDI2XSxbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjZdLFsidGd3LWF0dGFjaCIsInRyYW5zaXQiLCJwcmVmaXgiLDI4XV0sInIiOjF9
+
+The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 
 ## Plan
 

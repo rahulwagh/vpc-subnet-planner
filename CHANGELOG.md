@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 - 2026-11-26
+
+- **draw.io export.** New "draw.io" export tab, a "draw.io diagram" download on the review step and on the blueprint card, and "Open in draw.io" (opens app.diagrams.net with the diagram in the URL fragment). Region, VPC or VNet, zones and subnets are nested containers; existing networks are joined with `clear` / `OVERLAPS` connectors; the file links back to the plan. Opened and checked in app.diagrams.net for AWS, Azure and Google Cloud plans.
+- **README badge.** "Copy README badge" gives Markdown that opens the exact plan; the badge image is `badge.svg` next to the tool.
+- **Embed view.** `?embed=1` renders a read-only blueprint and subnet table for an `<iframe>`, with a link that opens the plan for editing; "Copy embed code" builds the snippet. Works when storage is blocked in third-party frames.
+- The copied snippet is also shown under the buttons, so it can be copied by hand where the clipboard API is blocked.
+- Page title and description now say what people search for ("AWS VPC subnet calculator"); the tool name is unchanged.
+- Hosted copy: the analytics tag loads only after a real interaction (carried over from the site copy).
+- Tests: draw.io structure and escaping, badge and embed snippets round-trip to the plan. Examples gain `diagram.drawio` and a badge.
+
 ## 1.2.3 - 2026-10-19
 
 - Design review (AWS): warning when the VPC overlaps 172.17.0.0/16 (used by AWS Cloud9 and SageMaker AI; Docker on EKS nodes).

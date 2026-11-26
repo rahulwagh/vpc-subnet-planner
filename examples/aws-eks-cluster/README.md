@@ -2,7 +2,11 @@
 
 AWS EKS, 10.10.0.0/16, three zones, /19 node-and-pod subnets (8,187 usable each, enough for ~270 m5.large nodes at 29 pods with the VPC CNI), /24 public, /26 database.
 
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjEwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsibm9kZXMtcG9kcyIsInByaXZhdGUiLCJwcmVmaXgiLDE5XSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjZdXSwiciI6MX0)
+
 Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjEwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsibm9kZXMtcG9kcyIsInByaXZhdGUiLCJwcmVmaXgiLDE5XSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjZdXSwiciI6MX0
+
+The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 
 ## Plan
 

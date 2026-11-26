@@ -36,3 +36,12 @@ Unknown keys are ignored and missing keys fall back to defaults, so links keep w
 ## What is stored in the browser
 
 Two `localStorage` keys, both optional: `jq-theme` (`light`/`dark`) and `jq-teach` (`1` when "Teach me" is on). No cookies, no analytics inside the tool itself.
+
+## Badge and embed
+
+Both are the share link in another wrapper, so the same privacy property holds: the plan is in the fragment and never reaches a server.
+
+- **README badge:** `[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#<fragment>)`. The badge image is a static SVG; it does not know which plan it sits next to.
+- **Embed:** `https://jhooq.com/tools/vpc-subnet-planner/?embed=1#<fragment>` renders a read-only view (blueprint and subnet table) meant for an `<iframe>`. `&theme=dark` or `&theme=light` pins the colours. The embed view marks itself `noindex`, does not write to the address bar and keeps working when the browser blocks storage inside third-party frames.
+
+Shared plans always carry `"s":6`, so they open on the review step.
