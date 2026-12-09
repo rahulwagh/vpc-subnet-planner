@@ -11,7 +11,8 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jhooq.com/tools/vpc-subnet-planner/">
 <meta property="og:image" content="https://jhooq.com/tools/vpc-subnet-planner/og.png">
-<link rel="icon" href="/icons/favicon-32x32.png">
+<link rel="icon" href="/icons/favicon-32x32.png" sizes="32x32">
+<link rel="icon" type="image/svg+xml" href="/tools/vpc-subnet-planner/logo.svg">
 <!-- same analytics tag as the rest of jhooq.com (the theme adds it to posts; this standalone page needs it explicitly) -->
 <script>
   /* GA4 tag, loaded only after a real interaction (move, touch, key, scroll) or 8 s of visible time.
@@ -77,7 +78,9 @@ button,select,input,textarea{font:inherit;color:inherit}
 .btn.small{padding:5px 9px;font-size:.78rem;border-radius:8px}
 /* hero */
 .hero{padding:26px 0 10px}
-.hero h1{font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.15}
+.hero h1{font-size:clamp(1.5rem,3vw,2.3rem);line-height:1.15;display:flex;align-items:center;gap:14px}
+.toollogo{width:clamp(44px,5vw,58px);height:auto;flex:none;border-radius:23%;box-shadow:0 6px 18px rgba(63,111,216,.3)}
+.brand .tmark{width:24px;height:24px;flex:none;border-radius:6px}
 .hero p{margin:8px 0 0;color:var(--muted);max-width:820px}
 .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .badge{font-size:.76rem;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--haze);color:var(--muted);border:1px solid var(--line)}
@@ -298,7 +301,7 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
 <body>
 <script>if(/[?&]embed=1\b/.test(location.search))document.body.classList.add("embed")</script>
 <div class="wrap">
-  <div class="embedbar" id="embedbar"><a class="brand" href="https://jhooq.com/tools/vpc-subnet-planner/" target="_blank" rel="noopener"><span class="mark">J</span> VPC Subnet Planner <span style="color:var(--muted);font-weight:500">· jhooq.com</span></a><a class="btn small primary" id="embedOpen" href="https://jhooq.com/tools/vpc-subnet-planner/" target="_blank" rel="noopener">Open and edit this plan ↗</a></div>
+  <div class="embedbar" id="embedbar"><a class="brand" href="https://jhooq.com/tools/vpc-subnet-planner/" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="tmark" width="24" height="24" aria-hidden="true" focusable="false"><defs><linearGradient id="vsp-g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#vsp-g2)"/><path d="M32 21v9M17 38v-8h30v8M32 30v8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="24.5" y="10.5" width="15" height="12" rx="3.6" fill="#fff"/><rect x="10.5" y="38" width="13" height="13.5" rx="3.2" fill="#fff"/><rect x="25.5" y="38" width="13" height="13.5" rx="3.2" fill="#ffcf5c"/><rect x="40.5" y="38" width="13" height="13.5" rx="3.2" fill="#fff" fill-opacity=".62"/></svg> VPC Subnet Planner <span style="color:var(--muted);font-weight:500">· jhooq.com</span></a><a class="btn small primary" id="embedOpen" href="https://jhooq.com/tools/vpc-subnet-planner/" target="_blank" rel="noopener">Open and edit this plan ↗</a></div>
   <header class="top">
     <a class="brand" href="https://jhooq.com/"><span class="mark">J</span> jhooq.com <span style="color:var(--muted);font-weight:500">/ tools</span></a>
     <div class="actions">
@@ -310,7 +313,7 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
   </header>
 
   <section class="hero">
-    <h1>VPC Subnet Planner <span class="h1sub">subnet calculator for AWS, Azure and Google Cloud</span></h1>
+    <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="toollogo" width="58" height="58" aria-hidden="true" focusable="false"><defs><linearGradient id="vsp-g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#vsp-g1)"/><path d="M32 21v9M17 38v-8h30v8M32 30v8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="24.5" y="10.5" width="15" height="12" rx="3.6" fill="#fff"/><rect x="10.5" y="38" width="13" height="13.5" rx="3.2" fill="#fff"/><rect x="25.5" y="38" width="13" height="13.5" rx="3.2" fill="#ffcf5c"/><rect x="40.5" y="38" width="13" height="13.5" rx="3.2" fill="#fff" fill-opacity=".62"/></svg><span>VPC Subnet Planner <span class="h1sub">subnet calculator for AWS, Azure and Google Cloud</span></span></h1>
     <p>Design a multi-zone network the way it should be designed - see the whole address space as a map, let the planner pack and align every subnet, check it against the networks you already have, and leave with Terraform, CloudFormation, Azure CLI or gcloud you can run. Nothing leaves your browser.</p>
     <div class="badges">
       <span class="badge">AWS · Azure · GCP reserved addresses</span><span class="badge">Tier summary blocks</span><span class="badge">Overlap check</span><span class="badge">Design review</span><span class="badge">Terraform cidrsubnet() derivation</span><span class="badge">draw.io diagram export</span><span class="badge">Shareable link</span><span class="badge">No upload, no sign-up</span>

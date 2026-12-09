@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VPC Subnet Planner">
+  <defs><linearGradient id="vsp-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+  <rect width="64" height="64" rx="15" fill="url(#vsp-g)"/>
+  <path d="M32 21v9M17 38v-8h30v8M32 30v8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="24.5" y="10.5" width="15" height="12" rx="3.6" fill="#fff"/>
+  <rect x="10.5" y="38" width="13" height="13.5" rx="3.2" fill="#fff"/>
+  <rect x="25.5" y="38" width="13" height="13.5" rx="3.2" fill="#ffcf5c"/>
+  <rect x="40.5" y="38" width="13" height="13.5" rx="3.2" fill="#fff" fill-opacity=".62"/>
+</svg>

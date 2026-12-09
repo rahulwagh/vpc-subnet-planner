@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1 - 2026-12-09
+
+- The planner has a logo (`logo.svg`): one network feeding three subnets. It sits next to the heading, in the bar of the embed view, and is the browser-tab icon. No change to the planner.
+
 ## 1.3.0 - 2026-11-26
 
 - **draw.io export.** New "draw.io" export tab, a "draw.io diagram" download on the review step and on the blueprint card, and "Open in draw.io" (opens app.diagrams.net with the diagram in the URL fragment). Region, VPC or VNet, zones and subnets are nested containers; existing networks are joined with `clear` / `OVERLAPS` connectors; the file links back to the plan. Opened and checked in app.diagrams.net for AWS, Azure and Google Cloud plans.
