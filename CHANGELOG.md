@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2 - 2026-12-09
+
+- Analytics: the cloud is now recorded with every click (it arrived empty, because the state object was never on `window`).
+- Two new anonymous events: `planner_step` (the step a visitor reached, or "expert view") and `planner_plan` (the shape of the plan: range family and prefix, zone and tier counts, tier roles and sizes, existing-network count, growth, review score, error count), sent on review, export and when leaving. Never an address, a tier name or an existing network.
+- Events raised before the analytics tag starts (page load, embed view) are queued and sent once it is configured.
+- The intro says "Your addresses never leave your browser." instead of "Nothing leaves your browser."
+
 ## 1.3.1 - 2026-12-09
 
 - The planner has a logo (`logo.svg`): one network feeding three subnets. It sits next to the heading, in the bar of the embed view, and is the browser-tab icon. No change to the planner.

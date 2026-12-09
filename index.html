@@ -20,13 +20,16 @@
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   (function () {
-    var ID = 'UA-133303547-1', started = false, ua = navigator.userAgent || '';
+    var ID = 'UA-133303547-1', started = false, ua = navigator.userAgent || '', pending = [];
+    // events raised before the tag starts (page load, embed view) wait here and go out once it is configured
+    window.jqTrack = function (name, params) { if (started) gtag('event', name, params); else if (pending.length < 50) pending.push([name, params]); };
     if (navigator.webdriver || /HeadlessChrome|PhantomJS|Puppeteer|Playwright|Lighthouse/i.test(ua)) return;
     var evs = ['pointermove', 'pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel'], opt = { passive: true, capture: true };
     function start() {
       if (started) return; started = true;
       evs.forEach(function (e) { removeEventListener(e, start, opt); });
       gtag('js', new Date()); gtag('config', ID);
+      pending.forEach(function (p) { gtag('event', p[0], p[1]); }); pending = [];
       var s = document.createElement('script'); s.async = true;
       s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID; document.head.appendChild(s);
     }
@@ -37,7 +40,8 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var label = b.id || (b.dataset && b.dataset.v) || (b.textContent || '').trim().slice(0, 40);
-    gtag('event', 'planner_click', { planner_action: label, planner_cloud: (window.S && S.cloud) || '', planner_tab: (window.S && S.tab) || '' });
+    var st = typeof S !== 'undefined' ? S : {};
+    jqTrack('planner_click', { planner_action: label, planner_cloud: st.cloud || '', planner_tab: st.tab || '' });
   });
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -314,7 +318,7 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
 
   <section class="hero">
     <h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="toollogo" width="58" height="58" aria-hidden="true" focusable="false"><defs><linearGradient id="vsp-g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#vsp-g1)"/><path d="M32 21v9M17 38v-8h30v8M32 30v8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><rect x="24.5" y="10.5" width="15" height="12" rx="3.6" fill="#fff"/><rect x="10.5" y="38" width="13" height="13.5" rx="3.2" fill="#fff"/><rect x="25.5" y="38" width="13" height="13.5" rx="3.2" fill="#ffcf5c"/><rect x="40.5" y="38" width="13" height="13.5" rx="3.2" fill="#fff" fill-opacity=".62"/></svg><span>VPC Subnet Planner <span class="h1sub">subnet calculator for AWS, Azure and Google Cloud</span></span></h1>
-    <p>Design a multi-zone network the way it should be designed - see the whole address space as a map, let the planner pack and align every subnet, check it against the networks you already have, and leave with Terraform, CloudFormation, Azure CLI or gcloud you can run. Nothing leaves your browser.</p>
+    <p>Design a multi-zone network the way it should be designed - see the whole address space as a map, let the planner pack and align every subnet, check it against the networks you already have, and leave with Terraform, CloudFormation, Azure CLI or gcloud you can run. Your addresses never leave your browser.</p>
     <div class="badges">
       <span class="badge">AWS · Azure · GCP reserved addresses</span><span class="badge">Tier summary blocks</span><span class="badge">Overlap check</span><span class="badge">Design review</span><span class="badge">Terraform cidrsubnet() derivation</span><span class="badge">draw.io diagram export</span><span class="badge">Shareable link</span><span class="badge">No upload, no sign-up</span>
     </div>
@@ -968,11 +972,12 @@ const stepSkipped=n=>n===3&&!CLOUDS[S.cloud].zones;
 const visibleSteps=()=>STEPS.filter(s=>!stepSkipped(s.n));
 function setStep(n,dir){n=Math.max(1,Math.min(6,n));if(stepSkipped(n))n+=dir<0?-1:1;S.step=n;
   document.querySelectorAll('.step').forEach(el=>el.classList.toggle('active',+el.dataset.step===n));document.body.classList.toggle('final',n===6);
-  render();const bar=$('stepbar');if(bar&&window.scrollY>bar.offsetTop)bar.scrollIntoView({behavior:'smooth',block:'start'});}
+  render();const bar=$('stepbar');if(bar&&window.scrollY>bar.offsetTop)bar.scrollIntoView({behavior:'smooth',block:'start'});
+  if(S.view==='guided'&&n!==trkStep){trkStep=n;track('planner_step','step '+n+' '+STEPS[n-1].l);if(n===6)trackPlan('review');}}
 function canAdvance(){if(S.step===2&&(!R.vpc||R.errors.some(e=>e.startsWith('Enter')))){toast('Enter a valid IPv4 address first, for example 10.0.0.0');$('addr').focus();return false;}
   if(S.step===4&&!S.tiers.length){toast('Add at least one tier');return false;}return true;}
 function setView(v){S.view=v;document.body.classList.toggle('guided',v==='guided');$('modeBtn').textContent=v==='guided'?'Expert view':'Guided view';if(!EMBED)try{localStorage.setItem('jq-view',v)}catch(e){}
-  if(v==='guided')setStep(S.step,1);else{document.body.classList.remove('final');render();}}
+  if(v==='guided')setStep(S.step,1);else{document.body.classList.remove('final');render();if(trkStep!==-1){trkStep=-1;track('planner_step','expert view');}}}
 function renderStepper(){
   const ol=$('stepper');ol.innerHTML='';const C=R.cloud;const vis=visibleSteps();
   const sum={1:C.name,2:R.vpc?cidrStr(R.vpc.base,R.vpc.prefix):'',3:C.zones?`${R.zones} ${R.zones===1?'zone':'zones'}${S.futureAz?' + 1 reserved':''}`:'',4:`${S.tiers.length} ${S.tiers.length===1?'tier':'tiers'}`,5:R.existing.length?`${R.existing.length} ${R.existing.length===1?'network':'networks'}`:'none',6:''};
@@ -1036,6 +1041,24 @@ function renderBlueprint(){
 function replayBuild(){bpShown.clear();renderBlueprint();toast('Replaying the build');}
 function resetDesign(){const keep={view:S.view};S=defaultState();S.view=keep.view;bpShown.clear();syncInputs();setStep(1,1);toast('New design');}
 
+/* ===================== anonymous usage (1.3.2) =====================
+   Two events, so the funnel and the kind of plan can be read without seeing anyone's network:
+   planner_step = the step a visitor reached (or "expert view");
+   planner_plan = the shape of the plan: range family (10, 172, 192, cgnat, other) and prefix, zone and tier counts,
+   tier roles and sizes, existing-network count, growth, review score, error count.
+   Never an address, a tier name or an existing network. */
+let FROM_LINK=false,SIG0='',trkStep=0,trkPlan='';
+const planSig=()=>encState({s:0,v:0});
+function track(name,action){if(EMBED)return;try{jqTrack(name,{planner_action:String(action).slice(0,100),planner_cloud:S.cloud});}catch(e){}}
+function rangeFamily(){const o=String(S.addr).split('.').map(Number);return o[0]===10?'10':o[0]===172&&o[1]>=16&&o[1]<=31?'172':o[0]===192&&o[1]===168?'192':o[0]===100&&o[1]>=64&&o[1]<=127?'cgnat':'other';}
+function planShape(){
+  let sc='-',er=0,ex=0;try{if(R){er=R.errors.length;ex=(R.existing||[]).length;if(R.vpc)sc=review(R).score;}}catch(e){}
+  const tiers=S.tiers.slice(0,8).map(t=>String(t.r).slice(0,2)+(t.m==='hosts'?'h':'')+(+t.v||0)).join(',');
+  return `s${S.step} ${S.view==='guided'?'guided':'expert'} ${FROM_LINK?'link':'new'} ${planSig()===SIG0?'same':'edited'} ${rangeFamily()}/${+S.pfx||0} z${CLOUDS[S.cloud].zones?S.az:0}${S.futureAz?'+':''} x${ex} g${+S.growth||0} q${sc} e${er} t${S.tiers.length}:${tiers}`;
+}
+function trackPlan(trig){const a=trig+' '+planShape();if(a===trkPlan)return;trkPlan=a;track('planner_plan',a);}
+const PLAN_BTNS=new Set(['shareBtn','shareBtn2','printBtn','drawioBtn','drawioBtn2','drawioOpen','badgeBtn','embedBtn','copyTable','copyCode','dlCode']);
+
 /* ===================== wiring ===================== */
 function seg(id,get,set){const el=$(id);el.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.v===String(get()));b.onclick=()=>{set(b.dataset.v);el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));render();};});}
 // ?embed=1: read-only view for an iframe on someone else's page (blueprint + subnet table + a link back)
@@ -1045,10 +1068,10 @@ function copyText(t,msg){const o=$('shareOut');o.hidden=false;o.value=t;const no
 function needPlan(){if(R&&R.vpc&&R.subnets.length)return true;toast('Add at least one tier first');return false;}
 function saveDrawio(){if(!needPlan())return;const name=`vpc-plan-${S.addr.replace(/\./g,'-')}-${S.pfx}.drawio`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([drawio(R)],{type:'application/xml'}));a.download=name;a.click();toast('Downloaded '+name);}
 function init(){
-  const fromHash=loadHash();
+  const fromHash=loadHash();FROM_LINK=fromHash;SIG0=planSig();
   if(EMBED){document.body.classList.add('embed');S.view='expert';S.step=6;const m=document.createElement('meta');m.name='robots';m.content='noindex';document.head.appendChild(m);
     const th=/[?&]theme=(dark|light)\b/.exec(location.search);if(th)try{localStorage.setItem('jq-theme',th[1])}catch(e){}
-    gtag('event','planner_click',{planner_action:'embed_view',planner_cloud:S.cloud,planner_tab:''});}
+    jqTrack('planner_click',{planner_action:'embed_view',planner_cloud:S.cloud,planner_tab:''});}
   if(!fromHash&&!EMBED){try{const v=localStorage.getItem('jq-view');if(v==='expert'||v==='guided')S.view=v;}catch(e){}}
   syncInputs();
   seg('cloudSeg',()=>S.cloud,v=>{S.cloud=v;const C=CLOUDS[v];if(S.pfx<C.vpcMin)S.pfx=C.vpcMin;if(S.pfx>C.vpcMax)S.pfx=C.vpcMax;$('pfx').value=S.pfx;});
@@ -1079,6 +1102,11 @@ function init(){
   $('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
   const teach=!EMBED&&ls('jq-teach')==='1';setTeach(teach);$('teachBtn').onclick=()=>setTeach(document.documentElement.dataset.teach!=='1');
   setView(S.view);
+  if(!EMBED){
+    document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&(PLAN_BTNS.has(b.id)||e.composedPath().includes($('tabs'))))trackPlan('export');});
+    addEventListener('pagehide',()=>trackPlan('leave'));
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')trackPlan('leave');});
+  }
 }
 function setTheme(t){document.documentElement.dataset.theme=t;$('themeBtn').textContent=t==='dark'?'☀️':'🌙';try{localStorage.setItem('jq-theme',t)}catch(e){}if(R)renderBlueprint();}
 function setTeach(on){document.documentElement.dataset.teach=on?'1':'0';$('teachBtn').classList.toggle('on',on);try{localStorage.setItem('jq-teach',on?'1':'0')}catch(e){}}
