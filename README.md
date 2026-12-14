@@ -253,6 +253,12 @@ Ideas collected from the first readers - open an issue if you want one of them s
 - IPv6 dual-stack: /56 per VPC, /64 per subnet, with the cloud rules for IPv6-only subnets.
 - Import an existing network from `aws ec2 describe-subnets` / `az network vnet show` output.
 
+## Related free tools
+
+- [Kubernetes IP Calculator](https://jhooq.com/tools/kubernetes-ip-calculator/) - pods per node, addresses per node and subnet size per zone for EKS, GKE, AKS and on-premises clusters; it opens its result in this planner. Source: [rahulwagh/kubernetes-ip-calculator](https://github.com/rahulwagh/kubernetes-ip-calculator).
+- [CIDR Calculator](https://jhooq.com/tools/cidr-calculator/) - one box for a CIDR block, a netmask, an IP range or a host count: usable hosts per cloud, range to CIDR, overlap, merge and split, IPv4 and IPv6.
+- All tools: https://jhooq.com/tools/
+
 ## Contributing and licence
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). MIT licence - use it, fork it, embed it; a link back to https://jhooq.com/tools/vpc-subnet-planner/ is appreciated.
