@@ -173,6 +173,23 @@ test('Terraform export derives every subnet with cidrsubnet() that reproduces th
   assert.match(tf, /aws_vpc_endpoint" "s3"/);
 });
 
+test('Regional NAT: one gateway with availability_mode, one private route table, cost line unchanged', () => {
+  const z = fresh({ futureAz: true }).run();
+  const e = fresh({ futureAz: true, nat: 'regional' });
+  const R = e.run();
+  const tf = e.tfAws(R);
+  assert.match(tf, /availability_mode = "regional"/);
+  assert.doesNotMatch(tf, /subnet_id\s+= \[for k, s in local\.subnets/);
+  assert.doesNotMatch(tf, /aws_eip/);
+  assert.match(tf, /route_table_id = aws_route_table\.private\.id/);
+  assert.match(tf, /version = ">= 6\.0"/);
+  assert.match(e.cfnAws(R), /AvailabilityMode: regional, VpcId: !Ref VPC/);
+  assert.doesNotMatch(e.cfnAws(R), /Nat0:/);
+  const cost = t => t.review.items.find(i => /NAT gateway cost/.test(i.t)).t.match(/about \$(\d+)/)[1];
+  assert.equal(cost(R), cost(z), 'Regional costs the same per active zone as one zonal gateway per zone');
+  assert.match(R.review.items.find(i => /NAT gateway cost/.test(i.t)).t, /1 Regional gateway active in 3 zones/);
+});
+
 test('the other exporters cover every subnet', () => {
   const e = fresh();
   const R = e.run();

@@ -2,9 +2,9 @@
 
 AWS inspection hub, 10.255.0.0/20, three zones, /26 firewall and public subnets and /28 Transit Gateway attachment subnets.
 
-[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjI1NS4wLjAiLCJwIjoyMCwieiI6MywiZiI6MCwiayI6MSwiZyI6NTAsImUiOiIiLCJ0IjpbWyJmaXJld2FsbCIsInByaXZhdGUiLCJwcmVmaXgiLDI2XSxbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjZdLFsidGd3LWF0dGFjaCIsInRyYW5zaXQiLCJwcmVmaXgiLDI4XV0sInIiOjF9)
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjI1NS4wLjAiLCJwIjoyMCwieiI6MywiZiI6MCwiayI6MSwiZyI6NTAsImUiOiIiLCJ0IjpbWyJmaXJld2FsbCIsInByaXZhdGUiLCJwcmVmaXgiLDI2XSxbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjZdLFsidGd3LWF0dGFjaCIsInRyYW5zaXQiLCJwcmVmaXgiLDI4XV0sInIiOjEsIm4iOjB9)
 
-Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjI1NS4wLjAiLCJwIjoyMCwieiI6MywiZiI6MCwiayI6MSwiZyI6NTAsImUiOiIiLCJ0IjpbWyJmaXJld2FsbCIsInByaXZhdGUiLCJwcmVmaXgiLDI2XSxbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjZdLFsidGd3LWF0dGFjaCIsInRyYW5zaXQiLCJwcmVmaXgiLDI4XV0sInIiOjF9
+Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjI1NS4wLjAiLCJwIjoyMCwieiI6MywiZiI6MCwiayI6MSwiZyI6NTAsImUiOiIiLCJ0IjpbWyJmaXJld2FsbCIsInByaXZhdGUiLCJwcmVmaXgiLDI2XSxbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjZdLFsidGd3LWF0dGFjaCIsInRyYW5zaXQiLCJwcmVmaXgiLDI4XV0sInIiOjEsIm4iOjB9
 
 The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 
@@ -33,7 +33,7 @@ Design review score: **92/100**
 - **INFO** Only 14% allocated - plenty of headroom
 - **OK** 3 Availability Zones
 - **INFO** Reserve a slot for a future zone
-- **INFO** NAT gateway cost: 3 zones = about $99 per month before data
+- **INFO** NAT gateway cost: 3 zonal gateways, one per zone = about $99 per month before data
 - **OK** Each tier is one contiguous block
 - **WARN** 144 addresses (25% of the allocation) are alignment padding inside the tier blocks
 

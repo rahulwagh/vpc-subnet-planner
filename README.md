@@ -132,7 +132,7 @@ Sources and the per-consumer address budget (ALB, NAT, endpoints, EKS pods, RDS)
 | Alignment padding present | warn (info when a future zone is reserved) | three zones round up to four slots; the spare slot per tier is free today |
 | 95 % or more allocated | warn | the next tier or node group means a second CIDR block or a rebuild |
 | Overlap with an existing network | fail | peering and Transit Gateway refuse overlapping ranges; free alternatives are listed |
-| NAT gateway cost | info | zones × $0.045 per hour, about $99 per month for three, before data; S3 and DynamoDB gateway endpoints are free |
+| NAT gateway cost | info | zonal: zones × $0.045 per hour, about $99 per month for three, before data. Regional NAT gateway (pick it under Export): the same per active zone, one resource instead of one per zone, no public subnet needed, no private NAT. S3 and DynamoDB gateway endpoints are free |
 | Tier named node / pod / eks / k8s | info | nodes per zone at 29 pods each (m5.large, VPC CNI); overlay CNIs on AKS and GKE only consume node addresses |
 | Each tier contiguous | ok | one summary CIDR per tier |
 
@@ -152,7 +152,7 @@ Score = 100 − 25 per fail − 8 per warning.
 
 ## Exports
 
-The Terraform export is the one most people take home. Every subnet is derived with `cidrsubnet()` so a reviewer can verify the maths from the VPC CIDR alone, and with routing on it builds an Internet Gateway, one NAT gateway per zone with per-zone private route tables, an isolated route table for database and transit tiers, and a free S3 gateway endpoint:
+The Terraform export is the one most people take home. Every subnet is derived with `cidrsubnet()` so a reviewer can verify the maths from the VPC CIDR alone, and with routing on it builds an Internet Gateway, one NAT gateway per zone with per-zone private route tables (or, with NAT set to Regional, one `aws_nat_gateway` with `availability_mode = "regional"` and a single private route table), an isolated route table for database and transit tiers, and a free S3 gateway endpoint:
 
 ```hcl
 locals {

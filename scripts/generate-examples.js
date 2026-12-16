@@ -11,6 +11,8 @@ const e = load(path.join(ROOT, 'index.html'));
 const SCENARIOS = [
   { dir: 'aws-three-tier', cloud: 'aws', addr: '10.0.0.0', pfx: 16, az: 3, futureAz: true, preset: 'Three tier (web, app, data)',
     about: 'AWS, 10.0.0.0/16, three Availability Zones plus a reserved fourth-zone slot, public /24, private /20 and database /24 per zone.' },
+  { dir: 'aws-three-tier-regional-nat', cloud: 'aws', addr: '10.0.0.0', pfx: 16, az: 3, futureAz: true, nat: 'regional', preset: 'Three tier (web, app, data)',
+    about: 'The three-tier plan with one Regional NAT gateway (November 2025) instead of one NAT gateway per zone: same subnets, one aws_nat_gateway with availability_mode = "regional", one private route table, no public subnet needed for NAT. Same price per active zone.' },
   { dir: 'aws-eks-cluster', cloud: 'aws', addr: '10.10.0.0', pfx: 16, az: 3, futureAz: false, preset: 'EKS cluster',
     about: 'AWS EKS, 10.10.0.0/16, three zones, /19 node-and-pod subnets (8,187 usable each, enough for ~270 m5.large nodes at 29 pods with the VPC CNI), /24 public, /26 database.' },
   { dir: 'aws-hub-firewall-tgw', cloud: 'aws', addr: '10.255.0.0', pfx: 20, az: 3, futureAz: false, preset: 'Hub (firewall + TGW)',
@@ -27,14 +29,14 @@ const files = { aws: { 'main.tf': 'tfAws', 'template.yaml': 'cfnAws' }, azure: {
 const common = { 'subnets.csv': 'csv', 'subnets.json': 'json', 'subnets.md': 'md', 'diagram.drawio': 'drawio' };
 
 for (const sc of SCENARIOS) {
-  e.configure({ cloud: sc.cloud, addr: sc.addr, pfx: sc.pfx, az: sc.az, futureAz: !!sc.futureAz, contig: true, growth: sc.growth ?? 50, existing: '', routing: true, preset: sc.preset });
+  e.configure({ cloud: sc.cloud, addr: sc.addr, pfx: sc.pfx, az: sc.az, futureAz: !!sc.futureAz, contig: true, growth: sc.growth ?? 50, existing: '', routing: true, nat: sc.nat || 'zonal', preset: sc.preset });
   const R = e.run();
   if (R.errors.length) throw new Error(sc.dir + ': ' + R.errors.join('; '));
   const dir = path.join(ROOT, 'examples', sc.dir);
   fs.mkdirSync(dir, { recursive: true });
   for (const [name, fn] of Object.entries({ ...(files[sc.cloud] || {}), ...common })) fs.writeFileSync(path.join(dir, name), e[fn](R) + '\n');
   const review = R.review.items.map(i => `- **${i.k.toUpperCase()}** ${i.t}`).join('\n');
-  const hash = Buffer.from(JSON.stringify({ c: e.S.cloud, a: e.S.addr, p: e.S.pfx, z: e.S.az, f: e.S.futureAz ? 1 : 0, k: 1, g: e.S.growth, e: '', t: e.S.tiers.map(t => [t.n, t.r, t.m, t.v]), r: 1 })).toString('base64').replace(/=+$/, '');
+  const hash = Buffer.from(JSON.stringify({ c: e.S.cloud, a: e.S.addr, p: e.S.pfx, z: e.S.az, f: e.S.futureAz ? 1 : 0, k: 1, g: e.S.growth, e: '', t: e.S.tiers.map(t => [t.n, t.r, t.m, t.v]), r: 1, n: e.S.nat === 'regional' ? 1 : 0 })).toString('base64').replace(/=+$/, '');
   fs.writeFileSync(path.join(dir, 'README.md'), `# ${sc.dir}
 
 ${sc.about}

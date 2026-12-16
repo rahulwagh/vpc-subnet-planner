@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-12-16
+
+- **Regional NAT gateway.** Under Export, next to the routing switch, NAT is a choice: one per zone (zonal, the default and what every older link means) or Regional (AWS, November 2025: one gateway active in every zone, no public subnet needed, up to 32 IPs per zone, no private NAT). The choice is in the permalink (`n`).
+- **Cost per choice.** The design review's NAT line shows the monthly estimate for the choice made and says plainly that Regional is billed per active zone at the same rate, so the bill matches one zonal gateway per zone; Frankfurt's $0.052 is noted next to the US $0.045.
+- **Exports follow it.** Terraform: `aws_nat_gateway` with `availability_mode = "regional"` and `vpc_id`, one private route table, provider `>= 6.0`. CloudFormation: `AWS::EC2::NatGateway` with `AvailabilityMode: regional`. The blueprint shows a Regional NAT pill beside the Internet Gateway instead of a NAT badge on every public subnet; the subnet table says "egress through the Regional NAT gateway".
+- Toggling routing now re-renders the whole plan, so the review and the blueprint follow it.
+- New example `aws-three-tier-regional-nat`, validated by CI with `terraform validate`; new engine test for the Regional export and the cost line.
+
 ## 1.3.2 - 2026-12-09
 
 - Analytics: the cloud is now recorded with every click (it arrived empty, because the state object was never on `window`).

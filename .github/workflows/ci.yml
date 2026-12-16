@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        example: [aws-three-tier, aws-eks-cluster, aws-hub-firewall-tgw, aws-by-hosts]
+        example: [aws-three-tier, aws-three-tier-regional-nat, aws-eks-cluster, aws-hub-firewall-tgw, aws-by-hosts]
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3

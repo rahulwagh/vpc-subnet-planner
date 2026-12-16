@@ -2,9 +2,9 @@
 
 Google Cloud, 10.30.0.0/16. Subnets are regional; 4 addresses reserved per subnet.
 
-[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiZ2NwIiwiYSI6IjEwLjMwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsicHJpdmF0ZSIsInByaXZhdGUiLCJwcmVmaXgiLDIwXSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjRdXSwiciI6MX0)
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiZ2NwIiwiYSI6IjEwLjMwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsicHJpdmF0ZSIsInByaXZhdGUiLCJwcmVmaXgiLDIwXSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjRdXSwiciI6MSwibiI6MH0)
 
-Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiZ2NwIiwiYSI6IjEwLjMwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsicHJpdmF0ZSIsInByaXZhdGUiLCJwcmVmaXgiLDIwXSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjRdXSwiciI6MX0
+Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiZ2NwIiwiYSI6IjEwLjMwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsicHJpdmF0ZSIsInByaXZhdGUiLCJwcmVmaXgiLDIwXSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjRdXSwiciI6MSwibiI6MH0
 
 The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 

@@ -2,9 +2,9 @@
 
 AWS EKS, 10.10.0.0/16, three zones, /19 node-and-pod subnets (8,187 usable each, enough for ~270 m5.large nodes at 29 pods with the VPC CNI), /24 public, /26 database.
 
-[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjEwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsibm9kZXMtcG9kcyIsInByaXZhdGUiLCJwcmVmaXgiLDE5XSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjZdXSwiciI6MX0)
+[![Open in VPC Subnet Planner](https://jhooq.com/tools/vpc-subnet-planner/badge.svg)](https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjEwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsibm9kZXMtcG9kcyIsInByaXZhdGUiLCJwcmVmaXgiLDE5XSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjZdXSwiciI6MSwibiI6MH0)
 
-Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjEwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsibm9kZXMtcG9kcyIsInByaXZhdGUiLCJwcmVmaXgiLDE5XSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjZdXSwiciI6MX0
+Open this exact plan in the tool: https://jhooq.com/tools/vpc-subnet-planner/#eyJjIjoiYXdzIiwiYSI6IjEwLjEwLjAuMCIsInAiOjE2LCJ6IjozLCJmIjowLCJrIjoxLCJnIjo1MCwiZSI6IiIsInQiOltbInB1YmxpYyIsInB1YmxpYyIsInByZWZpeCIsMjRdLFsibm9kZXMtcG9kcyIsInByaXZhdGUiLCJwcmVmaXgiLDE5XSxbImRhdGFiYXNlIiwiZGF0YSIsInByZWZpeCIsMjZdXSwiciI6MSwibiI6MH0
 
 The same plan as an editable diagram: [diagram.drawio](diagram.drawio) (open it in [draw.io](https://app.diagrams.net/)).
 
@@ -34,7 +34,7 @@ Design review score: **92/100**
 - **OK** 52% allocated, 48% free for growth
 - **OK** 3 Availability Zones
 - **INFO** Reserve a slot for a future zone
-- **INFO** NAT gateway cost: 3 zones = about $99 per month before data
+- **INFO** NAT gateway cost: 3 zonal gateways, one per zone = about $99 per month before data
 - **INFO** nodes-pods: room for roughly 272 nodes per zone at 29 pods each (m5.large, VPC CNI)
 - **OK** Each tier is one contiguous block
 - **WARN** 8,512 addresses (25% of the allocation) are alignment padding inside the tier blocks

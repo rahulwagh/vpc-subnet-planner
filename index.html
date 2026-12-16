@@ -282,6 +282,9 @@ body:not(.guided) .clouds b{font-size:.78rem}
 .bp .empty{fill:var(--muted);font-size:13px}
 @media (max-width:640px){.clouds{grid-template-columns:1fr 1fr}.nav .btn{font-size:.8rem;padding:8px 10px}}
 /* 1.3.0: share box, embed view */
+/* 1.4.0: Regional NAT gateway choice (zonal or regional), NAT cost per choice in the review, exports follow it */
+.natlbl{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--muted);margin-right:auto}
+.natlbl .seg button{padding:4px 9px;font-size:.78rem}
 .hero h1 .h1sub{display:block;font-family:Inter,sans-serif;font-size:max(.5em,13px);font-weight:600;letter-spacing:0;color:var(--muted);margin-top:6px}
 .sharebox textarea{font-size:.74rem;line-height:1.4;resize:vertical;word-break:break-all}
 [hidden]{display:none!important}
@@ -482,7 +485,7 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
       <div class="card result">
         <div class="hd"><h2>Export</h2><span class="hint">Copy, download, run.</span></div>
         <div class="tabs" id="tabs"></div>
-        <div class="exbar"><label class="switch" id="routingWrap"><input type="checkbox" id="routing" checked> Include routing (IGW, NAT per zone, route tables)</label><span style="flex:1"></span><button class="btn small" id="copyCode">Copy</button><button class="btn small" id="dlCode">Download</button></div>
+        <div class="exbar"><label class="switch" id="routingWrap"><input type="checkbox" id="routing" checked> Include routing (IGW, NAT, route tables)</label><span class="natlbl" id="natWrap" title="Zonal: one NAT gateway per zone, each in that zone's public subnet. Regional (November 2025): one gateway active in every zone, no public subnet needed, same price per active zone.">NAT <span class="seg" id="natSeg"><button data-v="zonal" class="on">one per zone</button><button data-v="regional">Regional</button></span></span><span style="flex:1"></span><button class="btn small" id="copyCode">Copy</button><button class="btn small" id="dlCode">Download</button></div>
         <pre class="code" id="code"></pre>
         <div class="bd"><div class="teach" id="teach5" style="margin-top:0"></div></div>
       </div>
@@ -516,7 +519,7 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
         <li><b>Zones.</b> One subnet per tier per zone; two zones are the minimum for load balancers and Multi-AZ databases, three is the production norm, and reserving a slot for a future zone is free today and expensive later.</li>
         <li><b>Headroom.</b> Plans above 95 percent allocation get a warning; the free space is listed as aligned CIDR blocks so that a new tier can take one without renumbering.</li>
         <li><b>Overlap.</b> VPC peering and Transit Gateway refuse overlapping CIDRs; the planner checks your network against every range you list and suggests free alternatives of the same size.</li>
-        <li><b>Cost.</b> One NAT gateway per zone is the resilient layout; the review shows the monthly estimate (about $0.045 per hour per gateway plus $0.045 per GB) and reminds you that gateway endpoints for S3 and DynamoDB are free.</li>
+        <li><b>Cost.</b> One NAT gateway per zone, or one Regional NAT gateway (November 2025) that is active in every zone: the review shows the monthly estimate for the choice you make (about $0.045 per hour per gateway or per active zone, plus $0.045 per GB) and reminds you that gateway endpoints for S3 and DynamoDB are free. Switching to Regional does not lower the bill; it gives you one resource instead of one per zone.</li>
       </ul>
 
       <h3 style="margin-top:18px;font-size:1rem">Share it: draw.io diagram, README badge and embed</h3>
@@ -532,7 +535,7 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
         <p><b>Why keep each tier contiguous?</b><br>If all private subnets live inside one /18, a single route, network ACL rule or firewall rule can match "all private subnets" instead of one rule per zone. It also makes future zones a matter of filling the reserved slot.</p>
         <p><b>Can I export the VPC diagram to draw.io?</b><br>Yes. The review step and the Export card both have a draw.io button. It downloads a .drawio file in which the region, the VPC or VNet, every zone and every subnet are real containers with their CIDR, usable address count and route type, so the diagram stays editable in draw.io (diagrams.net). Existing networks are drawn beside it with a clear or overlaps line, and a link in the file reopens the plan in the planner.</p>
         <p><b>Does the tool upload my network design?</b><br>No. The planner is a single page that runs entirely in your browser. The share link stores your inputs in the URL fragment, which browsers never send to the server.</p>
-        <p><b>Can I trust the Terraform it generates?</b><br>The export declares every subnet with cidrsubnet() so the addresses can be verified from the VPC CIDR, and the generated configuration is validated against the current AWS provider. Review the routing choices (NAT gateway per zone, isolated route table for databases, S3 gateway endpoint) before you apply, and add security groups and NACLs yourself.</p>
+        <p><b>Can I trust the Terraform it generates?</b><br>The export declares every subnet with cidrsubnet() so the addresses can be verified from the VPC CIDR, and the generated configuration is validated against the current AWS provider. Review the routing choices (NAT gateway per zone or one Regional NAT gateway, isolated route table for databases, S3 gateway endpoint) before you apply, and add security groups and NACLs yourself.</p>
       </div>
     </div>
   </section>
@@ -619,7 +622,7 @@ const DEFAULT_PRESET='Three tier (web, app, data)';
 const STEPS=[{n:1,l:'Cloud'},{n:2,l:'Network'},{n:3,l:'Zones'},{n:4,l:'Tiers'},{n:5,l:'Existing networks'},{n:6,l:'Review & export'}];
 
 /* ===================== state ===================== */
-const defaultState=()=>({cloud:'aws',addr:'10.0.0.0',pfx:16,az:3,futureAz:false,contig:true,growth:50,existing:'',mapMode:'prop',routing:true,tab:'terraform',step:1,view:'guided',
+const defaultState=()=>({cloud:'aws',addr:'10.0.0.0',pfx:16,az:3,futureAz:false,contig:true,growth:50,existing:'',mapMode:'prop',routing:true,nat:'zonal',tab:'terraform',step:1,view:'guided',
   tiers:JSON.parse(JSON.stringify(PRESETS[DEFAULT_PRESET].tiers))});
 let S=defaultState();
 const $=id=>document.getElementById(id);
@@ -698,7 +701,9 @@ function review(R){
     if(R.zones===2)add('info','Two zones','Works for ALB and Multi-AZ RDS; three zones give you quorum for Kafka, etcd and most managed services at the same per-zone cost.');
     if(R.zones>=3)add('ok',`${R.zones} Availability Zones`,'Enough for every managed service and for losing a zone without losing capacity.');
     if(!S.futureAz&&R.zones<4)add('info','Reserve a slot for a future zone','Tick "Reserve space for one more zone" - adding a 4th zone to a tier later is free now and painful after the subnets are full.');
-    const nat=pub.length?R.zones:0;if(nat)add('info',`NAT gateway cost: ${nat} zones = about $${(nat*0.045*730).toFixed(0)} per month before data`,'One NAT gateway per zone (the resilient layout) is ~$0.045 per hour each plus $0.045 per GB processed. Gateway endpoints for S3 and DynamoDB are free and cut that bill.');
+    const nat=pub.length&&S.routing?R.zones:0;if(nat){const m=(nat*0.045*730).toFixed(0),pl=nat>1?'s':'';
+      if(S.nat==='regional')add('info',`NAT gateway cost: 1 Regional gateway active in ${nat} zone${pl} = about $${m} per month before data`,`A Regional NAT gateway is billed per zone it is active in, per hour, at the same ~$0.045 (US regions; Frankfurt $0.052) plus $0.045 per GB, so the bill matches ${nat} zonal gateway${pl}. You get one resource instead of ${nat}, no public subnet needed, up to 32 IPs per zone, and a zone failure AWS handles for you. It does not do private NAT. Gateway endpoints for S3 and DynamoDB are free and cut the per-GB part.`);
+      else add('info',`NAT gateway cost: ${nat} zonal gateway${pl}, one per zone = about $${m} per month before data`,`~$0.045 per hour each (US regions; Frankfurt $0.052) plus $0.045 per GB processed. The Regional NAT gateway (November 2025) costs the same per active zone but is one resource, needs no public subnet and survives a zone failure on its own: switch NAT to Regional under Export to compare. Gateway endpoints for S3 and DynamoDB are free and cut the per-GB part.`);}
   }
   R.tiers.forEach(t=>{if(t.prefix>C.minPrefix)add('bad',`${t.n}: /${t.prefix} is smaller than ${C.name} allows`,`The smallest subnet on ${C.name} is /${C.minPrefix}.`);
     else if(t.prefix>=C.minPrefix-1&&t.r!=='transit')add('warn',`${t.n}: /${t.prefix} leaves only ${size(t.prefix)-C.reserved} usable addresses`,'Small subnets run out fast: every load balancer node, Lambda ENI, endpoint and pod takes one. /28 is for Transit Gateway attachments, not workloads.');});
@@ -727,7 +732,7 @@ function suggestFree(R){// non-overlapping alternatives of same size inside RFC1
 function tfAws(R){
   const v=R.vpc;const L=[];const az=R.zones;
   L.push('# Generated by the jhooq.com VPC Subnet Planner - https://jhooq.com/tools/vpc-subnet-planner/','# Every subnet is derived with cidrsubnet() so a reviewer can verify the maths from the VPC CIDR alone.','',
-  'terraform {','  required_providers {','    aws = { source = "hashicorp/aws", version = ">= 5.0" }','  }','}','','variable "name" { default = "jhooq-vpc" }','variable "region" { default = "eu-central-1" }','',
+  'terraform {','  required_providers {',`    aws = { source = "hashicorp/aws", version = ">= ${S.routing&&S.nat==='regional'?'6.0':'5.0'}" }`,'  }','}','','variable "name" { default = "jhooq-vpc" }','variable "region" { default = "eu-central-1" }','',
   'provider "aws" { region = var.region }','','data "aws_availability_zones" "available" {','  state = "available"','}','',
   'locals {',`  vpc_cidr = "${cidrStr(v.base,v.prefix)}"`,`  azs      = slice(data.aws_availability_zones.available.names, 0, ${az})`,'','  # name => { cidr, az index, tier, public }','  subnets = {');
   const live=R.subnets.filter(s=>!s.future);const kw=Math.max(...live.map(s=>s.name.length))+2;
@@ -743,15 +748,21 @@ function tfAws(R){
     if(hasPub){L.push('resource "aws_internet_gateway" "this" {','  vpc_id = aws_vpc.this.id','  tags   = { Name = "${var.name}-igw" }','}','',
       'resource "aws_route_table" "public" {','  vpc_id = aws_vpc.this.id','  route {','    cidr_block = "0.0.0.0/0"','    gateway_id = aws_internet_gateway.this.id','  }','  tags = { Name = "${var.name}-public-rt" }','}','',
       'resource "aws_route_table_association" "public" {','  for_each       = { for k, s in local.subnets : k => s if s.role == "public" }','  subnet_id      = aws_subnet.this[each.key].id','  route_table_id = aws_route_table.public.id','}','',
+      ...(S.nat==='regional'?[
+      '# one Regional NAT gateway (November 2025): active in every zone of the VPC, no public subnet needed, AWS allocates its Elastic IPs',
+      '# availability_mode needs an AWS provider released after November 2025',
+      'resource "aws_nat_gateway" "this" {','  availability_mode = "regional"','  vpc_id            = aws_vpc.this.id','  tags              = { Name = "${var.name}-nat-regional" }','  depends_on        = [aws_internet_gateway.this]','}','',
+      'resource "aws_route_table" "private" {','  vpc_id = aws_vpc.this.id','  route {','    cidr_block     = "0.0.0.0/0"','    nat_gateway_id = aws_nat_gateway.this.id','  }','  tags = { Name = "${var.name}-private-rt" }','}','',
+      'resource "aws_route_table_association" "private" {','  for_each       = { for k, s in local.subnets : k => s if s.role == "private" }','  subnet_id      = aws_subnet.this[each.key].id','  route_table_id = aws_route_table.private.id','}']:[
       '# one NAT gateway per zone, in that zone\'s public subnet',`resource "aws_eip" "nat" {`,'  for_each = toset([for k, s in local.subnets : tostring(s.az) if s.role == "public"])','  domain   = "vpc"','}','',
       'resource "aws_nat_gateway" "this" {','  for_each      = aws_eip.nat','  allocation_id = each.value.id','  subnet_id     = [for k, s in local.subnets : aws_subnet.this[k].id if s.role == "public" && tostring(s.az) == each.key][0]','  tags          = { Name = "${var.name}-nat-${each.key}" }','}','',
       'resource "aws_route_table" "private" {','  for_each = aws_nat_gateway.this','  vpc_id   = aws_vpc.this.id','  route {','    cidr_block     = "0.0.0.0/0"','    nat_gateway_id = each.value.id','  }','  tags = { Name = "${var.name}-private-rt-${each.key}" }','}','',
-      'resource "aws_route_table_association" "private" {','  for_each       = { for k, s in local.subnets : k => s if s.role == "private" }','  subnet_id      = aws_subnet.this[each.key].id','  route_table_id = aws_route_table.private[tostring(each.value.az)].id','}');}
+      'resource "aws_route_table_association" "private" {','  for_each       = { for k, s in local.subnets : k => s if s.role == "private" }','  subnet_id      = aws_subnet.this[each.key].id','  route_table_id = aws_route_table.private[tostring(each.value.az)].id','}']));}
     L.push('','# isolated / database / transit tiers get a route table with no default route',
       'resource "aws_route_table" "isolated" {','  vpc_id = aws_vpc.this.id','  tags   = { Name = "${var.name}-isolated-rt" }','}','',
       'resource "aws_route_table_association" "isolated" {','  for_each       = { for k, s in local.subnets : k => s if contains(["isolated", "data", "transit"], s.role) }','  subnet_id      = aws_subnet.this[each.key].id','  route_table_id = aws_route_table.isolated.id','}','',
       '# free gateway endpoints - S3 and DynamoDB traffic skips the NAT gateway',
-      'resource "aws_vpc_endpoint" "s3" {','  vpc_id            = aws_vpc.this.id','  service_name      = "com.amazonaws.${var.region}.s3"','  vpc_endpoint_type = "Gateway"',`  route_table_ids   = concat([aws_route_table.isolated.id]${hasPub?', values(aws_route_table.private)[*].id':''})`,'}');
+      'resource "aws_vpc_endpoint" "s3" {','  vpc_id            = aws_vpc.this.id','  service_name      = "com.amazonaws.${var.region}.s3"','  vpc_endpoint_type = "Gateway"',`  route_table_ids   = concat([aws_route_table.isolated.id]${hasPub?(S.nat==='regional'?', [aws_route_table.private.id]':', values(aws_route_table.private)[*].id'):''})`,'}');
   }
   L.push('','output "vpc_id" { value = aws_vpc.this.id }','output "subnet_ids" { value = { for k, s in aws_subnet.this : k => s.id } }');
   if(R.free.length)L.push('','# Unallocated, aligned blocks kept for growth:',...R.free.map(f=>`#   ${cidrStr(f.base,f.prefix)}  (${fmt(size(f.prefix))} addresses)`));
@@ -764,9 +775,11 @@ function cfnAws(R){
   if(S.routing&&R.tiers.some(t=>t.r==='public')){
     L.push('','  InternetGateway:','    Type: AWS::EC2::InternetGateway','  AttachGateway:','    Type: AWS::EC2::VPCGatewayAttachment','    Properties: { VpcId: !Ref VPC, InternetGatewayId: !Ref InternetGateway }','','  PublicRouteTable:','    Type: AWS::EC2::RouteTable','    Properties: { VpcId: !Ref VPC, Tags: [{ Key: Name, Value: !Sub "${Name}-public-rt" }] }','  PublicRoute:','    Type: AWS::EC2::Route','    DependsOn: AttachGateway','    Properties: { RouteTableId: !Ref PublicRouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGateway }');
     R.subnets.filter(s=>!s.future&&s.tier.r==='public').forEach(s=>L.push(`  ${id(s)}Assoc:`,'    Type: AWS::EC2::SubnetRouteTableAssociation',`    Properties: { SubnetId: !Ref ${id(s)}, RouteTableId: !Ref PublicRouteTable }`));
-    const pubByZ={};R.subnets.filter(s=>!s.future&&s.tier.r==='public').forEach(s=>pubByZ[s.z]=s);
+    if(S.nat==='regional'){L.push('','  # Regional NAT gateway (November 2025): one resource active in every zone, no public subnet needed, AWS allocates its Elastic IPs','  NatRegional:','    Type: AWS::EC2::NatGateway','    DependsOn: AttachGateway','    Properties: { AvailabilityMode: regional, VpcId: !Ref VPC }','  PrivateRouteTable:','    Type: AWS::EC2::RouteTable','    Properties: { VpcId: !Ref VPC, Tags: [{ Key: Name, Value: !Sub "${Name}-private-rt" }] }','  PrivateRoute:','    Type: AWS::EC2::Route','    Properties: { RouteTableId: !Ref PrivateRouteTable, DestinationCidrBlock: 0.0.0.0/0, NatGatewayId: !Ref NatRegional }');
+      R.subnets.filter(x=>!x.future&&x.tier.r==='private').forEach(x=>L.push(`  ${id(x)}Assoc:`,'    Type: AWS::EC2::SubnetRouteTableAssociation',`    Properties: { SubnetId: !Ref ${id(x)}, RouteTableId: !Ref PrivateRouteTable }`));}
+    else{const pubByZ={};R.subnets.filter(s=>!s.future&&s.tier.r==='public').forEach(s=>pubByZ[s.z]=s);
     Object.keys(pubByZ).forEach(z=>{const s=pubByZ[z];L.push('',`  NatEip${z}:`,'    Type: AWS::EC2::EIP','    Properties: { Domain: vpc }',`  Nat${z}:`,'    Type: AWS::EC2::NatGateway',`    Properties: { AllocationId: !GetAtt NatEip${z}.AllocationId, SubnetId: !Ref ${id(s)} }`,`  PrivateRouteTable${z}:`,'    Type: AWS::EC2::RouteTable','    Properties: { VpcId: !Ref VPC }',`  PrivateRoute${z}:`,'    Type: AWS::EC2::Route',`    Properties: { RouteTableId: !Ref PrivateRouteTable${z}, DestinationCidrBlock: 0.0.0.0/0, NatGatewayId: !Ref Nat${z} }`);
-      R.subnets.filter(x=>!x.future&&x.tier.r==='private'&&x.z==+z).forEach(x=>L.push(`  ${id(x)}Assoc:`,'    Type: AWS::EC2::SubnetRouteTableAssociation',`    Properties: { SubnetId: !Ref ${id(x)}, RouteTableId: !Ref PrivateRouteTable${z} }`));});
+      R.subnets.filter(x=>!x.future&&x.tier.r==='private'&&x.z==+z).forEach(x=>L.push(`  ${id(x)}Assoc:`,'    Type: AWS::EC2::SubnetRouteTableAssociation',`    Properties: { SubnetId: !Ref ${id(x)}, RouteTableId: !Ref PrivateRouteTable${z} }`));});}
   }
   L.push('','Outputs:','  VpcId:','    Value: !Ref VPC');
   return L.join('\n');
@@ -794,7 +807,7 @@ const TCOLHEX=['#3f6fd8','#7c4ddb','#1d9a6c','#d98a0b','#0e9aa7','#d6409f','#8a6
 const hx=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const xa=s=>hx(s).replace(/"/g,'&quot;').replace(/\n/g,'&#10;');
 // the plan as a URL fragment; over = fields to override (a shared plan always opens on the review step)
-function encState(over){const s=Object.assign({c:S.cloud,a:S.addr,p:S.pfx,z:S.az,f:S.futureAz?1:0,k:S.contig?1:0,g:S.growth,e:S.existing,t:S.tiers.map(t=>[t.n,t.r,t.m,t.v]),r:S.routing?1:0,s:S.step,v:S.view==='expert'?'x':'g'},over||{});return btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/=+$/,'');}
+function encState(over){const s=Object.assign({c:S.cloud,a:S.addr,p:S.pfx,z:S.az,f:S.futureAz?1:0,k:S.contig?1:0,g:S.growth,e:S.existing,t:S.tiers.map(t=>[t.n,t.r,t.m,t.v]),r:S.routing?1:0,n:S.nat==='regional'?1:0,s:S.step,v:S.view==='expert'?'x':'g'},over||{});return btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/=+$/,'');}
 const shareUrl=()=>TOOL_URL+'#'+encState({s:6});
 const planTitle=R=>`${R.cloud.name} ${S.cloud==='azure'?'VNet':S.cloud==='generic'?'network':'VPC'} ${cidrStr(R.vpc.base,R.vpc.prefix)}`;
 function badgeMarkdown(){return `[![Open in VPC Subnet Planner](${TOOL_URL}badge.svg)](${shareUrl()})`;}
@@ -840,7 +853,7 @@ function drawio(R){
   for(let z=0;z<lanes;z++){const fut=C.zones&&z>=R.zones;const lid='zone-'+z;
     V(lid,C.zones?(fut?'future zone (reserved)':`${hx(C.zoneWord)} ${zoneName(z)}`):(S.cloud==='azure'?'one subnet per tier':'regional subnets'),fut?ST.laneFut:ST.lane,'vpc',PAD+z*(LW+LG),LTOP,LW,laneH);
     tiers.forEach((t,i)=>{const s=R.subnets.find(x=>x.tier.i===t.i&&x.z===z);if(!s)return;const hex=TCOLHEX[t.i%TCOLHEX.length];
-      const route=s.future?'reserved for a future zone':(aws||S.cloud==='generic')&&t.r==='public'&&S.routing?'internet gateway route · NAT gateway':t.r==='public'?'public':(t.r==='data'||t.r==='isolated')?'no internet route':t.r==='transit'?'Transit Gateway attachments':(aws&&S.routing?'egress through the zone NAT gateway':'private');
+      const route=s.future?'reserved for a future zone':(aws||S.cloud==='generic')&&t.r==='public'&&S.routing?(S.nat==='regional'?'internet gateway route':'internet gateway route · NAT gateway'):t.r==='public'?'public':(t.r==='data'||t.r==='isolated')?'no internet route':t.r==='transit'?'Transit Gateway attachments':(aws&&S.routing?(S.nat==='regional'?'egress through the Regional NAT gateway':'egress through the zone NAT gateway'):'private');
       const label=`<b>${hx(s.name)}</b> &#160;<font color="${hex}" style="font-size:10px"><b>${ROLES[t.r].l.toUpperCase()}</b></font><br><font face="Courier New">${s.cidr}</font><br><font style="font-size:11px" color="#6b7280">${fmt(s.usable)} usable · ${hx(route)}</font>`;
       const tip=`${s.name} ${s.cidr}\n${s.first} - ${s.last}\n${fmt(s.total)} addresses, ${fmt(s.usable)} usable\nReserved by ${C.name}: ${s.reserved.map(r=>n2ip(r[0])+' '+r[1]).join('; ')}`;
       V(`sn-${t.i}-${z}`,label,ST.sub(hex,s.future),lid,10,HEAD+i*(ROWH+ROWG),LW-20,ROWH,tip);});}
@@ -941,7 +954,7 @@ function renderExport(){
   const tabs=$('tabs');tabs.innerHTML='';const avail=Object.entries(TABS).filter(([k,t])=>!(t.aws&&S.cloud!=='aws'));
   if(!avail.find(([k])=>k===S.tab))S.tab=avail[0][0];
   avail.forEach(([k,t])=>{const b=document.createElement('button');b.textContent=k==='terraform'?(S.cloud==='azure'?'Azure CLI / Bicep':S.cloud==='gcp'?'gcloud':'Terraform'):t.l;if(k==='azure'&&S.cloud==='azure')return;if(k==='gcp'&&S.cloud==='gcp')return;b.className=k===S.tab?'on':'';b.onclick=()=>{S.tab=k;renderExport();saveHash();};tabs.appendChild(b);});
-  $('routingWrap').style.display=(S.cloud==='aws'&&(S.tab==='terraform'||S.tab==='cloudformation'))?'':'none';
+  $('routingWrap').style.display=(S.cloud==='aws'&&(S.tab==='terraform'||S.tab==='cloudformation'))?'':'none';$('natWrap').style.display=(S.cloud==='aws'&&S.routing)?'':'none';
   $('code').textContent=R.errors.length&&!R.subnets.length?'# fix the errors in the design review first':TABS[S.tab].f(R);
 }
 function renderTeach(){
@@ -951,7 +964,7 @@ function renderTeach(){
   $('teach2').innerHTML=`<b>Tiers, not servers.</b> Group subnets by <i>who may reach them</i>: public (has a route to the internet gateway), private (reaches out through NAT, nothing reaches in), isolated (no internet route at all - databases). Each tier gets one subnet per zone so that a zone failure takes out a copy, not a layer. Size the private tier biggest - that is where nodes, pods and Lambda ENIs live.`+yt(S.cloud==='azure'?'KjkIVgW4Dms':'43tIX7901Gs',S.cloud==='azure'?'Azure VNet, subnets, NSG and route table':'AWS VPC with public and private subnets, step by step');
   $('teach3').innerHTML=`<b>Contiguous tiers</b> let a single summary route or NACL rule cover "all private subnets" (for example one /18 instead of three /20s). <b>Growth headroom</b> stops the classic mistake of sizing for today's 40 hosts and running out when autoscaling kicks in. <b>Existing networks:</b> VPC peering and Transit Gateway refuse overlapping CIDRs outright - checking now costs nothing, rebuilding a VPC later costs a weekend.`;
   $('teach4').innerHTML=`<b>Reading the map.</b> Each coloured block is a subnet, darker shades are later zones, hatched areas are unallocated space that the planner kept as aligned CIDR blocks (so you can hand one to a new tier later without renumbering). Every subnet starts on a boundary that is a multiple of its own size - that is what "aligned" means and why the gaps appear where they do. Hover for the exact range; click to jump to the row.`;
-  $('teach5').innerHTML=S.cloud==='aws'?`<b>About the Terraform.</b> Subnets are declared with <code>cidrsubnet(vpc_cidr, newbits, netnum)</code> rather than literal strings, so a reviewer can verify every address from the VPC CIDR alone, and a <code>for_each</code> map keeps one resource block for all subnets. Routing follows the resilient pattern: one NAT gateway <i>per zone</i> (a single NAT is a single point of failure and cross-zone data costs money), isolated tiers get a route table with no default route, and a free S3 gateway endpoint is attached so backups never pay NAT fees.`:`<b>About the export.</b> The commands create the network and one subnet per tier; attach your NSGs, route tables and NAT gateway as described in the step-by-step post linked in the footer.`;
+  $('teach5').innerHTML=S.cloud==='aws'?`<b>About the Terraform.</b> Subnets are declared with <code>cidrsubnet(vpc_cidr, newbits, netnum)</code> rather than literal strings, so a reviewer can verify every address from the VPC CIDR alone, and a <code>for_each</code> map keeps one resource block for all subnets. Routing follows the resilient pattern: one NAT gateway <i>per zone</i> (a single zonal NAT is a single point of failure and cross-zone data costs money) or, if you pick <b>Regional</b> above, one Regional NAT gateway that AWS keeps active in every zone (same price per active zone, one resource, no public subnet needed, no private NAT), isolated tiers get a route table with no default route, and a free S3 gateway endpoint is attached so backups never pay NAT fees.`:`<b>About the export.</b> The commands create the network and one subnet per tier; attach your NSGs, route tables and NAT gateway as described in the step-by-step post linked in the footer.`;
   document.querySelectorAll('.vid').forEach(v=>v.onclick=()=>{v.innerHTML=`<iframe src="https://www.youtube.com/embed/${v.dataset.id}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;});
 }
 function showTip(e,t){const el=$('tip');el.style.display='block';el.innerHTML=esc(t).replace(/\n/g,'<br>');const x=Math.min(e.clientX+14,window.innerWidth-300);el.style.left=x+'px';el.style.top=(e.clientY+14)+'px';}
@@ -961,11 +974,11 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');set
 
 /* ===================== state <-> url ===================== */
 function saveHash(){try{if(EMBED)return;history.replaceState(null,'','#'+encState());}catch(e){}}
-function loadHash(){try{const h=location.hash.slice(1);if(!h)return false;const s=JSON.parse(decodeURIComponent(escape(atob(h))));S.cloud=s.c in CLOUDS?s.c:'aws';S.addr=s.a||'10.0.0.0';S.pfx=+s.p||16;S.az=+s.z||3;S.futureAz=!!s.f;S.contig=s.k!==0;S.growth=+s.g||0;S.existing=s.e||'';S.routing=s.r!==0;if(Array.isArray(s.t)&&s.t.length)S.tiers=s.t.map(t=>({n:t[0],r:t[1]in ROLES?t[1]:'private',m:t[2]==='hosts'?'hosts':'prefix',v:+t[3]}));
+function loadHash(){try{const h=location.hash.slice(1);if(!h)return false;const s=JSON.parse(decodeURIComponent(escape(atob(h))));S.cloud=s.c in CLOUDS?s.c:'aws';S.addr=s.a||'10.0.0.0';S.pfx=+s.p||16;S.az=+s.z||3;S.futureAz=!!s.f;S.contig=s.k!==0;S.growth=+s.g||0;S.existing=s.e||'';S.routing=s.r!==0;S.nat=s.n===1?'regional':'zonal';if(Array.isArray(s.t)&&s.t.length)S.tiers=s.t.map(t=>({n:t[0],r:t[1]in ROLES?t[1]:'private',m:t[2]==='hosts'?'hosts':'prefix',v:+t[3]}));
   S.view=s.v==='x'?'expert':'guided';S.step=s.s?Math.max(1,Math.min(6,+s.s)):6;return true;}catch(e){return false;}}
 function syncInputs(){
   $('addr').value=S.addr;$('pfx').value=S.pfx;$('futureAz').checked=S.futureAz;$('contig').checked=S.contig;$('growth').value=S.growth;$('existing').value=S.existing;$('routing').checked=S.routing;
-  const on=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(v)));on('cloudSeg',S.cloud);on('azSeg',S.az);on('mapMode',S.mapMode);
+  const on=(id,v)=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(v)));on('cloudSeg',S.cloud);on('azSeg',S.az);on('mapMode',S.mapMode);on('natSeg',S.nat);
 }
 /* ===================== guided flow ===================== */
 const stepSkipped=n=>n===3&&!CLOUDS[S.cloud].zones;
@@ -1016,13 +1029,13 @@ function renderBlueprint(){
     const v=R.vpc;const vLabel=S.cloud==='aws'?'VPC':S.cloud==='azure'?'VNet':S.cloud==='gcp'?'VPC (custom mode)':'Network';
     const newV=add('vpc',`<rect class="vpc" x="${X0}" y="${Y0}" width="${vpcW}" height="${vpcH}" rx="12" pathLength="100"/><text class="t" x="${X0+16}" y="${Y0+24}" style="font-size:14px">${vLabel} <tspan class="m" style="font-size:13px">${cidrStr(v.base,v.prefix)}</tspan></text><text class="s" x="${X0+vpcW-16}" y="${Y0+24}" text-anchor="end">${fmt(size(v.prefix))} addresses · ${n2ip(v.base)} - ${n2ip(v.base+size(v.prefix)-1)}</text>`,80);
     if(newV)out[out.length-1]=out[out.length-1].replace('class="vpc"','class="vpc draw"');
-    if(hasPub){const igx=X0+vpcW-150;add('igw',`<ellipse cx="${igx}" cy="${Y0-66}" rx="54" ry="18" class="badge"/><text class="t" x="${igx}" y="${Y0-62}" text-anchor="middle">Internet</text><line x1="${igx}" y1="${Y0-48}" x2="${igx}" y2="${Y0-12}" stroke="var(--muted)" stroke-width="1.5"/><rect class="badge" x="${igx-58}" y="${Y0-12}" width="116" height="24" rx="12" style="stroke:var(--blue)"/><text class="t" x="${igx}" y="${Y0+4}" text-anchor="middle" style="font-size:11px">${S.cloud==='aws'||S.cloud==='generic'?'Internet Gateway':'Public endpoint'}</text>`,1800);}
+    if(hasPub){const igx=X0+vpcW-150;add('igw',`<ellipse cx="${igx}" cy="${Y0-66}" rx="54" ry="18" class="badge"/><text class="t" x="${igx}" y="${Y0-62}" text-anchor="middle">Internet</text><line x1="${igx}" y1="${Y0-48}" x2="${igx}" y2="${Y0-12}" stroke="var(--muted)" stroke-width="1.5"/><rect class="badge" x="${igx-58}" y="${Y0-12}" width="116" height="24" rx="12" style="stroke:var(--blue)"/><text class="t" x="${igx}" y="${Y0+4}" text-anchor="middle" style="font-size:11px">${S.cloud==='aws'||S.cloud==='generic'?'Internet Gateway':'Public endpoint'}</text>${S.cloud==='aws'&&S.routing&&S.nat==='regional'?`<rect class="badge" x="${igx-190}" y="${Y0-12}" width="120" height="24" rx="12" style="stroke:var(--amber)"/><text class="t" x="${igx-130}" y="${Y0+4}" text-anchor="middle" style="font-size:11px;fill:var(--amber);font-weight:700">Regional NAT</text><text class="s" x="${igx-130}" y="${Y0+26}" text-anchor="middle" style="font-size:10px">active in every zone</text>`:''}`,1800);}
     if(!showLanes){add('hintlanes',`<text class="s" x="${X0+vpcW/2}" y="${Y0+laneTop+laneH/2}" text-anchor="middle" style="font-size:12px">${C.zones?'Next: choose how many zones - each one becomes a column here.':'Next: add the tiers - each one becomes a subnet here.'}</text>`,900);}
     for(let z=0;z<lanes&&showLanes;z++){const lx=X0+PAD+z*(LW+LG);const fut=C.zones&&z>=R.zones;
       add(`lane:${z}`,`<rect class="lane${fut?' future':''}" x="${lx}" y="${Y0+laneTop}" width="${LW}" height="${laneH}" rx="8"/><text class="l" x="${lx+10}" y="${Y0+laneTop+16}">${C.zones?(fut?'future zone':`${C.zoneWord} ${zoneName(z)}`):(S.cloud==='azure'?'spans all zones':'regional subnets')}</text>`,700+z*160);
       if(!showSubs)add(`lanehint:${z}`,`<text class="s" x="${lx+LW/2}" y="${Y0+laneTop+laneH/2+8}" text-anchor="middle">${z===0?'tiers go here':''}</text>`,1300);
       if(showSubs)tiers.forEach((t,i)=>{const s=R.subnets.find(x=>x.tier.i===t.i&&x.z===z);if(!s)return;const sx=lx+8,sy=Y0+laneTop+26+i*(ROWH+ROWG),sw=LW-16;const d=1500+i*220+z*110;
-        const by=sy+ROWH-21;const badge=fut?'':(S.cloud==='aws'||S.cloud==='generic')&&t.r==='public'&&S.routing?`<rect class="badge" x="${sx+sw-44}" y="${by}" width="36" height="16" rx="8" style="stroke:var(--amber)"/><text class="s" x="${sx+sw-26}" y="${by+11.5}" text-anchor="middle" style="fill:var(--amber);font-weight:700">NAT</text>`:(t.r==='data'||t.r==='isolated')?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="fill:var(--green);font-weight:600">no internet route</text>`:t.r==='transit'?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="font-weight:600">TGW attach</text>`:'';
+        const by=sy+ROWH-21;const badge=fut?'':(S.cloud==='aws'||S.cloud==='generic')&&t.r==='public'&&S.routing&&S.nat!=='regional'?`<rect class="badge" x="${sx+sw-44}" y="${by}" width="36" height="16" rx="8" style="stroke:var(--amber)"/><text class="s" x="${sx+sw-26}" y="${by+11.5}" text-anchor="middle" style="fill:var(--amber);font-weight:700">NAT</text>`:(t.r==='data'||t.r==='isolated')?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="fill:var(--green);font-weight:600">no internet route</text>`:t.r==='transit'?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="font-weight:600">TGW attach</text>`:'';
         const label=`${s.name} · ${s.cidr}\n${s.first} - ${s.last}\n${fmt(s.usable)} usable · ${s.reserved.length} reserved${s.future?'\n(reserved for a future zone)':''}`;
         const isNew=add(`sn:${t.n}:${z}`,`<rect class="sn" data-b="${s.base}" data-tip="${esc(label)}" x="${sx}" y="${sy}" width="${sw}" height="${ROWH}" rx="8" fill="${t.color}" fill-opacity=".13" stroke="${t.color}"/><rect x="${sx}" y="${sy+10}" width="4" height="${ROWH-20}" rx="2" fill="${t.color}"/><text class="t" x="${sx+14}" y="${sy+20}">${esc(t.n)}</text><text class="s" x="${sx+sw-10}" y="${sy+19}" text-anchor="end" style="font-weight:700;letter-spacing:.4px">${ROLES[t.r].l.toUpperCase()}</text>${badge}<g class="${bpShown.has(`sn:${t.n}:${z}`)?'':'fade'}" style="animation-delay:${d+380}ms"><text class="m" x="${sx+14}" y="${sy+38}">${s.cidr}</text><text class="s" x="${sx+14}" y="${sy+51}">${fmt(s.usable)} usable${s.future?' · reserved':''}</text></g>`,d,fut?'future':'');});
     }
@@ -1080,12 +1093,12 @@ function init(){
   $('modeBtn').onclick=()=>setView(S.view==='guided'?'expert':'guided');
   $('replayBtn').onclick=replayBuild;$('replayBtn2').onclick=replayBuild;$('resetBtn').onclick=resetDesign;
   $('shareBtn2').onclick=()=>$('shareBtn').click();
-  seg('azSeg',()=>S.az,v=>S.az=+v);seg('mapMode',()=>S.mapMode,v=>S.mapMode=v);
+  seg('azSeg',()=>S.az,v=>S.az=+v);seg('mapMode',()=>S.mapMode,v=>S.mapMode=v);seg('natSeg',()=>S.nat,v=>{S.nat=v==='regional'?'regional':'zonal';jqTrack('planner_click',{planner_action:'nat_'+S.nat,planner_cloud:S.cloud,planner_tab:S.tab});});
   $('addr').addEventListener('input',e=>{S.addr=e.target.value;render();});
   $('pfx').addEventListener('input',e=>{S.pfx=+e.target.value||16;render();});
   $('futureAz').onchange=e=>{S.futureAz=e.target.checked;render();};$('contig').onchange=e=>{S.contig=e.target.checked;render();};
   $('growth').addEventListener('input',e=>{S.growth=+e.target.value||0;render();});$('existing').addEventListener('input',e=>{S.existing=e.target.value;render();});
-  $('routing').onchange=e=>{S.routing=e.target.checked;renderExport();saveHash();};
+  $('routing').onchange=e=>{S.routing=e.target.checked;render();};
   $('addTier').onclick=()=>{S.tiers.push({n:'tier-'+(S.tiers.length+1),r:'private',m:'prefix',v:24});render();};
   $('copyCode').onclick=()=>navigator.clipboard.writeText($('code').textContent).then(()=>toast('Copied'));
   $('dlCode').onclick=()=>{const t=TABS[S.tab];const name=`vpc-plan-${S.addr.replace(/\./g,'-')}-${S.pfx}.${S.tab==='terraform'&&S.cloud!=='aws'?'sh':t.ext}`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('code').textContent],{type:'text/plain'}));a.download=name;a.click();toast('Downloaded '+name);};
