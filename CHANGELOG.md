@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 - 2026-12-18
+
+- **Network name.** Step 2 has an optional name field under the network CIDR (VPC name on AWS and Google Cloud, VNet name on Azure). The name is shown on the blueprint, in the review summary and in the draw.io diagram.
+- **Exports use it.** Terraform `variable "name"`, the CloudFormation `Name` parameter, `VNET=` and the Bicep `name` on Azure, `NET=` for gcloud (lowercased, hyphens only) and a `name` key in the JSON export. On AWS every subnet, gateway and route table is tagged with the name in front, as before.
+- The name is kept in the permalink (`nm`). Spaces become hyphens, anything outside letters, digits, `.`, `_` and `-` is dropped, 63 characters at most.
+- Left empty, nothing changes: exports keep `jhooq-vpc` and `jhooq-vnet`, and existing links are byte-identical.
+- New engine test for the name in every export and in the permalink.
+
 ## 1.4.0 - 2026-12-16
 
 - **Regional NAT gateway.** Under Export, next to the routing switch, NAT is a choice: one per zone (zonal, the default and what every older link means) or Regional (AWS, November 2025: one gateway active in every zone, no public subnet needed, up to 32 IPs per zone, no private NAT). The choice is in the permalink (`n`).

@@ -258,3 +258,25 @@ test('badge and embed snippets carry the plan in the fragment and decode back to
   assert.ok(embed.includes('#' + m[1] + '"'), 'same plan as the badge');
   assert.match(embed, /<a href="[^"]+">Open this plan in the VPC Subnet Planner on jhooq\.com<\/a>/);
 });
+
+test('a network name is cleaned, used in every export and the permalink, and absent when empty', () => {
+  const e = fresh();
+  const R0 = e.run();
+  assert.match(e.tfAws(R0), /variable "name" \{ default = "jhooq-vpc" \}/, 'no name keeps the old default');
+  assert.equal(JSON.parse(e.json(R0)).name, undefined);
+  assert.equal(JSON.parse(Buffer.from(e.encState(), 'base64').toString('utf8')).nm, undefined, 'older links stay byte-identical');
+  e.S.name = ' Jhooq Prod/VPC <x> ';
+  const R = e.run();
+  assert.match(e.tfAws(R), /variable "name" \{ default = "Jhooq-ProdVPC-x" \}/, 'spaces become hyphens, markup is dropped');
+  e.S.name = 'jhooq-prod-vpc';
+  assert.match(e.tfAws(R), /variable "name" \{ default = "jhooq-prod-vpc" \}/);
+  assert.match(e.cfnAws(R), /Default: jhooq-prod-vpc/);
+  assert.equal(JSON.parse(e.json(R)).name, 'jhooq-prod-vpc');
+  assert.ok(e.drawio(R).includes('VPC jhooq-prod-vpc'), 'the diagram labels the VPC with its name');
+  assert.equal(JSON.parse(Buffer.from(e.encState(), 'base64').toString('utf8')).nm, 'jhooq-prod-vpc');
+  e.configure({ cloud: 'azure' });
+  assert.match(e.azureCli(e.run()), /VNET=jhooq-prod-vpc/);
+  e.S.name = 'Jhooq_Prod.VPC';
+  e.configure({ cloud: 'gcp' });
+  assert.match(e.gcloud(e.run()), /NET=jhooq-prod-vpc/, 'Google Cloud network names are lowercase with hyphens');
+});
