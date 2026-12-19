@@ -1,0 +1,10 @@
+name,tier,role,zone,cidr,first,last,total,usable,reserved
+private-a,private,private,a,10.40.0.0/20,10.40.0.0,10.40.15.255,4096,4091,5
+private-b,private,private,b,10.40.16.0/20,10.40.16.0,10.40.31.255,4096,4091,5
+private-c,private,private,c,10.40.32.0/20,10.40.32.0,10.40.47.255,4096,4091,5
+edge-a,public,public,a,10.40.64.0/24,10.40.64.0,10.40.64.255,256,251,5
+public-b,public,public,b,10.40.65.0/24,10.40.65.0,10.40.65.255,256,251,5
+public-c,public,public,c,10.40.66.0/24,10.40.66.0,10.40.66.255,256,251,5
+orders-db,database,data,a,10.40.68.0/24,10.40.68.0,10.40.68.255,256,251,5
+database-b,database,data,b,10.40.69.0/24,10.40.69.0,10.40.69.255,256,251,5
+reporting-db,database,data,c,10.40.70.0/24,10.40.70.0,10.40.70.255,256,251,5

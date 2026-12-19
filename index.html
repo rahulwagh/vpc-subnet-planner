@@ -285,6 +285,17 @@ body:not(.guided) .clouds b{font-size:.78rem}
 /* 1.4.0: Regional NAT gateway choice (zonal or regional), NAT cost per choice in the review, exports follow it */
 /* 1.5.0: optional network name (VPC, VNet): shown in the diagram, used as the Name tag and name prefix in every export, kept in the share link */
 .field input.namein{max-width:340px}
+/* 1.6.0: the diagram and the zone cards show each subnet's own name (tier name plus zone letter); optional custom name per subnet, kept in the share link; duplicate names are flagged */
+.tier .names{grid-column:2/4;font-size:.75rem;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.tier .names b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-weight:600;font-size:.72rem}
+.tier .names b.dup{color:var(--red)}
+.tier .names button{border:0;background:none;color:var(--blue);cursor:pointer;padding:0;font:inherit;text-decoration:underline;white-space:nowrap}
+.tier .ngrid{grid-column:2/4;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 8px}
+.tier .ngrid label{display:grid;gap:2px;font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.3px;font-weight:600;min-width:0}
+.tier .ngrid input{font-family:"JetBrains Mono",monospace;font-size:.78rem;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink)}
+.tier .ngrid input::placeholder{color:var(--muted);opacity:.7}
+.tier .ngrid input.dup{border-color:var(--red)}
+.tier .nnote{grid-column:2/4;font-size:.72rem;color:var(--muted);line-height:1.35}
 .natlbl{display:flex;align-items:center;gap:8px;font-size:.84rem;color:var(--muted);margin-right:auto}
 .natlbl .seg button{padding:4px 9px;font-size:.78rem}
 .hero h1 .h1sub{display:block;font-family:Inter,sans-serif;font-size:max(.5em,13px);font-weight:600;letter-spacing:0;color:var(--muted);margin-top:6px}
@@ -541,6 +552,7 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
         <p><b>How big should subnets be for an EKS cluster?</b><br>With the Amazon VPC CNI every pod takes an address from the subnet, so plan nodes multiplied by pods per node per zone; a /19 per zone (8,187 usable) is a common starting point, and prefix delegation stretches it about 16 times. Overlay CNIs on AKS and GKE take pod addresses from a separate range, so only nodes consume subnet addresses. The <a href="/tools/kubernetes-ip-calculator/">Kubernetes IP Calculator</a> does this arithmetic per instance type and opens the result here.</p>
         <p><b>Why keep each tier contiguous?</b><br>If all private subnets live inside one /18, a single route, network ACL rule or firewall rule can match "all private subnets" instead of one rule per zone. It also makes future zones a matter of filling the reserved slot.</p>
         <p><b>Can I export the VPC diagram to draw.io?</b><br>Yes. The review step and the Export card both have a draw.io button. It downloads a .drawio file in which the region, the VPC or VNet, every zone and every subnet are real containers with their CIDR, usable address count and route type, so the diagram stays editable in draw.io (diagrams.net). Existing networks are drawn beside it with a clear or overlaps line, and a link in the file reopens the plan in the planner.</p>
+        <p><b>Can I name each subnet myself?</b><br>Yes, on AWS and for data-centre plans. Every subnet is named after its tier and its zone, for example public-a, public-b and public-c, and the diagram shows that name. Under each tier, Rename one opens a box per zone; a name typed there replaces the automatic one in the diagram, the subnet table, the Terraform, CloudFormation, CSV, Markdown, JSON and draw.io exports and the share link. Two subnets with the same name are flagged in the design review. On Azure and Google Cloud a tier is one subnet, so the tier name is the subnet name.</p>
         <p><b>Does the tool upload my network design?</b><br>No. The planner is a single page that runs entirely in your browser. The share link stores your inputs in the URL fragment, which browsers never send to the server.</p>
         <p><b>Can I trust the Terraform it generates?</b><br>The export declares every subnet with cidrsubnet() so the addresses can be verified from the VPC CIDR, and the generated configuration is validated against the current AWS provider. Review the routing choices (NAT gateway per zone or one Regional NAT gateway, isolated route table for databases, S3 gateway endpoint) before you apply, and add security groups and NACLs yourself.</p>
       </div>
@@ -554,6 +566,7 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
    {"@type":"Question","name":"How big should subnets be for an EKS cluster?","acceptedAnswer":{"@type":"Answer","text":"With the Amazon VPC CNI every pod takes an address from the subnet, so plan nodes multiplied by pods per node per zone; a /19 per zone (8,187 usable) is a common starting point, and prefix delegation stretches it about 16 times. Overlay CNIs on AKS and GKE take pod addresses from a separate range."}},
    {"@type":"Question","name":"Why keep each tier contiguous?","acceptedAnswer":{"@type":"Answer","text":"If all private subnets live inside one /18, a single route, network ACL rule or firewall rule can match all private subnets instead of one rule per zone, and future zones fill the reserved slot."}},
    {"@type":"Question","name":"Can I export the VPC diagram to draw.io?","acceptedAnswer":{"@type":"Answer","text":"Yes. The review step and the Export card both have a draw.io button. It downloads a .drawio file in which the region, the VPC or VNet, every zone and every subnet are real containers with their CIDR, usable address count and route type, so the diagram stays editable in draw.io (diagrams.net). Existing networks are drawn beside it with a clear or overlaps line, and a link in the file reopens the plan in the planner."}},
+   {"@type":"Question","name":"Can I name each subnet myself?","acceptedAnswer":{"@type":"Answer","text":"Yes, on AWS and for data-centre plans. Every subnet is named after its tier and its zone, for example public-a, public-b and public-c, and the diagram shows that name. Under each tier, Rename one opens a box per zone; a name typed there replaces the automatic one in the diagram, the subnet table, the Terraform, CloudFormation, CSV, Markdown, JSON and draw.io exports and the share link. Two subnets with the same name are flagged in the design review. On Azure and Google Cloud a tier is one subnet, so the tier name is the subnet name."}},
    {"@type":"Question","name":"Does the tool upload my network design?","acceptedAnswer":{"@type":"Answer","text":"No. The planner runs entirely in your browser. The share link stores your inputs in the URL fragment, which browsers never send to the server."}},
    {"@type":"Question","name":"Can I trust the Terraform it generates?","acceptedAnswer":{"@type":"Answer","text":"The export declares every subnet with cidrsubnet() so the addresses can be verified from the VPC CIDR, and the generated configuration is validated against the current AWS provider. Review the routing choices before you apply and add security groups and NACLs yourself."}}
   ]}
@@ -673,6 +686,8 @@ function plan(){
     }else{R.subnets.push(mkSubnet(it.tier,it.z,at,it.prefix,C,it.z>=zones));}
   }
   R.subnets.sort((a,b)=>a.base-b.base);
+  // two subnets with one name would collide as Terraform map keys and CloudFormation logical IDs
+  R.dups=[];{const seen={};R.subnets.forEach(s=>{const k=s.name.toLowerCase();if(seen[k]){s.dup=seen[k].dup=true;if(!R.dups.includes(s.name))R.dups.push(s.name);}else seen[k]=s;});}
   // free space as aligned cidrs
   used.sort((a,b)=>a.base-b.base);let c=aligned;
   for(const u of used){if(u.base>c)R.free.push(...splitFree(c,u.base));c=u.base+u.size;}
@@ -683,8 +698,12 @@ function plan(){
   return R;
 }
 function splitFree(a,b){const out=[];let c=a;while(c<b){let p=32;while(p>0&&c%size(p-1)===0&&c+size(p-1)<=b)p--;out.push({base:c,prefix:p});c+=size(p);}return out;}
-function mkSubnet(t,z,b,p,C,reserveOnly){const res=C.reservedList(b,p);return{tier:t,z,base:b,prefix:p,cidr:cidrStr(b,p),first:n2ip(b),last:n2ip(b+size(p)-1),total:size(p),usable:size(p)-C.reserved,reserved:res,name:`${t.n}-${C.zones?zoneName(z):'1'}`,future:reserveOnly,firstUsable:n2ip(b+(C.name==='Google Cloud'?2:(C.reserved>2?4:1)))};}
+function mkSubnet(t,z,b,p,C,reserveOnly){const res=C.reservedList(b,p);return{tier:t,z,base:b,prefix:p,cidr:cidrStr(b,p),first:n2ip(b),last:n2ip(b+size(p)-1),total:size(p),usable:size(p)-C.reserved,reserved:res,name:customName(t,z,C)||autoName(t,z,C),custom:!!customName(t,z,C),future:reserveOnly,firstUsable:n2ip(b+(C.name==='Google Cloud'?2:(C.reserved>2?4:1)))};}
 const zoneName=z=>'abcdefgh'[z]||String(z+1);
+// 1.6.0: a subnet is named <tier>-<zone letter> unless the tier carries a custom name for that zone (t.x[z]); zonal clouds only
+const autoName=(t,z,C)=>`${t.n}-${C.zones?zoneName(z):'1'}`;
+const customName=(t,z,C)=>C.zones&&Array.isArray(t.x)?cleanName(t.x[z]):'';
+const tierX=t=>{const a=Array.from(Array.isArray(t.x)?t.x.slice(0,9):[],v=>cleanName(v));while(a.length&&!a[a.length-1])a.pop();return a.length?a:null;};
 
 /* ===================== design review ===================== */
 function review(R){
@@ -696,6 +715,7 @@ function review(R){
   else if(cg)add('warn','Carrier-grade NAT range (100.64.0.0/10)','Allowed by AWS for secondary CIDRs and used by EKS custom networking, but not RFC 1918 - make sure nothing you peer with uses it too.');
   else add('bad','Public address space - do not use this',`${cidrStr(v.base,v.prefix)} is publicly routable. Inside the VPC it works, but any real host in that range on the internet becomes unreachable, and compliance reviews will flag it. Pick 10.x, 172.16-31.x or 192.168.x.`);
   if(S.cloud==='aws'&&(v.prefix<16||v.prefix>28))add('bad',`AWS VPCs must be /16 to /28`,`A /${v.prefix} cannot be created. Use /16 for the biggest VPC, or add secondary CIDR blocks.`);
+  if(R.dups&&R.dups.length)add('bad',`Two subnets are both named ${R.dups.join(', ')}`,'Every subnet needs its own name: the Terraform and CloudFormation exports use it as the key, so one of the two would be lost. Rename one of them under Tiers.');
   const pct=R.total?Math.round(R.used/R.total*100):0;
   if(pct>=95)add('warn',`${pct}% of the address space is allocated`,'Leave room: a new tier, an extra zone or a bigger node group later means a second CIDR block or a rebuild.');
   else if(pct<=25&&R.subnets.length)add('info',`Only ${pct}% allocated - plenty of headroom`,'Fine for a first design; big free blocks also make future summarisation easy.');
@@ -777,7 +797,9 @@ function tfAws(R){
 }
 function cfnAws(R){
   const v=R.vpc;const L=['# Generated by the jhooq.com VPC Subnet Planner - https://jhooq.com/tools/vpc-subnet-planner/','AWSTemplateFormatVersion: "2010-09-09"',`Description: ${cidrStr(v.base,v.prefix)} - ${R.tiers.length} tiers x ${R.zones} AZs`,'','Parameters:','  Name:','    Type: String',`    Default: ${netName()}`,'','Resources:','  VPC:','    Type: AWS::EC2::VPC','    Properties:',`      CidrBlock: ${cidrStr(v.base,v.prefix)}`,'      EnableDnsSupport: true','      EnableDnsHostnames: true','      Tags: [{ Key: Name, Value: !Ref Name }]'];
-  const id=s=>s.name.replace(/[^a-z0-9]/gi,' ').split(' ').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('')+'Subnet';
+  const rawId=s=>s.name.replace(/[^a-z0-9]/gi,' ').split(' ').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('')+'Subnet';
+  const ids=new Map();{const used=new Set();R.subnets.filter(s=>!s.future).forEach(s=>{let k=rawId(s),n=2;while(used.has(k))k=rawId(s).replace(/Subnet$/,'')+(n++)+'Subnet';used.add(k);ids.set(s,k);});}
+  const id=s=>ids.get(s)||rawId(s);
   R.subnets.filter(s=>!s.future).forEach(s=>L.push('',`  ${id(s)}:`,'    Type: AWS::EC2::Subnet','    Properties:','      VpcId: !Ref VPC',`      CidrBlock: ${s.cidr}`,`      AvailabilityZone: !Select [${s.z}, !GetAZs ""]`,`      MapPublicIpOnLaunch: ${s.tier.r==='public'}`,`      Tags: [{ Key: Name, Value: !Sub "\${Name}-${s.name}" }, { Key: Tier, Value: ${s.tier.n} }]`));
   if(S.routing&&R.tiers.some(t=>t.r==='public')){
     L.push('','  InternetGateway:','    Type: AWS::EC2::InternetGateway','  AttachGateway:','    Type: AWS::EC2::VPCGatewayAttachment','    Properties: { VpcId: !Ref VPC, InternetGatewayId: !Ref InternetGateway }','','  PublicRouteTable:','    Type: AWS::EC2::RouteTable','    Properties: { VpcId: !Ref VPC, Tags: [{ Key: Name, Value: !Sub "${Name}-public-rt" }] }','  PublicRoute:','    Type: AWS::EC2::Route','    DependsOn: AttachGateway','    Properties: { RouteTableId: !Ref PublicRouteTable, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGateway }');
@@ -816,7 +838,7 @@ const netName=()=>cleanName(S.name)||(S.cloud==='azure'?'jhooq-vnet':'jhooq-vpc'
 const hx=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const xa=s=>hx(s).replace(/"/g,'&quot;').replace(/\n/g,'&#10;');
 // the plan as a URL fragment; over = fields to override (a shared plan always opens on the review step)
-function encState(over){const s=Object.assign({c:S.cloud,a:S.addr,p:S.pfx,z:S.az,f:S.futureAz?1:0,k:S.contig?1:0,g:S.growth,e:S.existing,t:S.tiers.map(t=>[t.n,t.r,t.m,t.v]),r:S.routing?1:0,n:S.nat==='regional'?1:0,s:S.step,v:S.view==='expert'?'x':'g'},cleanName(S.name)?{nm:cleanName(S.name)}:{},over||{});return btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/=+$/,'');}
+function encState(over){const s=Object.assign({c:S.cloud,a:S.addr,p:S.pfx,z:S.az,f:S.futureAz?1:0,k:S.contig?1:0,g:S.growth,e:S.existing,t:S.tiers.map(t=>{const x=tierX(t);return x?[t.n,t.r,t.m,t.v,x]:[t.n,t.r,t.m,t.v];}),r:S.routing?1:0,n:S.nat==='regional'?1:0,s:S.step,v:S.view==='expert'?'x':'g'},cleanName(S.name)?{nm:cleanName(S.name)}:{},over||{});return btoa(unescape(encodeURIComponent(JSON.stringify(s)))).replace(/=+$/,'');}
 const shareUrl=()=>TOOL_URL+'#'+encState({s:6});
 const planTitle=R=>`${cleanName(S.name)?cleanName(S.name)+' - ':''}${R.cloud.name} ${S.cloud==='azure'?'VNet':S.cloud==='generic'?'network':'VPC'} ${cidrStr(R.vpc.base,R.vpc.prefix)}`;
 function badgeMarkdown(){return `[![Open in VPC Subnet Planner](${TOOL_URL}badge.svg)](${shareUrl()})`;}
@@ -909,9 +931,26 @@ function renderTiers(){
         <select data-k="m"><option value="prefix" ${t.m==='prefix'?'selected':''}>by prefix</option><option value="hosts" ${t.m==='hosts'?'selected':''}>by hosts</option></select>
         <div class="val">${t.m==='prefix'?`<span>/</span><input type="number" data-k="v" min="${S.pfx}" max="${C.minPrefix}" value="${t.v}">`:`<input type="number" data-k="v" min="1" value="${t.v}" title="hosts per ${C.zones?'zone':'subnet'}">`}</div>
       </div>
-      <div class="sub">${t.m==='hosts'?`<b>${fmt(+t.v)} hosts</b> per ${C.zones?'zone':'subnet'} + ${S.growth}% growth → <b>/${p}</b> · `:''}<b>${fmt(size(p)-C.reserved)}</b> usable each · ${ROLES[t.r].d}</div>`;
-    d.querySelectorAll('[data-k]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',e=>{const k=el.dataset.k;let val=el.value;if(k==='v')val=+val;if(k==='m'){t.m=val;t.v=val==='hosts'?Math.max(1,size(+t.v)-CLOUDS[S.cloud].reserved):hostsToPrefix(+t.v||1,CLOUDS[S.cloud].reserved,S.growth);render();return;}t[k]=val;if(k==='v'||k==='r')render();else{R=plan();renderKpis();renderMap();renderZones();renderTable();renderExport();renderBlueprint();renderPresets();saveHash();}}));
+      <div class="sub">${t.m==='hosts'?`<b>${fmt(+t.v)} hosts</b> per ${C.zones?'zone':'subnet'} + ${S.growth}% growth → <b>/${p}</b> · `:''}<b>${fmt(size(p)-C.reserved)}</b> usable each · ${ROLES[t.r].d}</div>
+      ${C.zones?`<div class="names"></div><div class="ngrid" ${t.o||tierX(t)?'':'hidden'}>${Array.from({length:S.futureAz?S.az+1:S.az},(_,z)=>`<label>${z>=S.az?'Future zone':'Zone '+zoneName(z)}<input type="text" data-z="${z}" value="${esc(cleanName((t.x||[])[z]))}" spellcheck="false" autocomplete="off" maxlength="63"></label>`).join('')}</div><div class="nnote" ${t.o||tierX(t)?'':'hidden'}></div>`:''}`;
+    d.querySelectorAll('[data-k]').forEach(el=>el.addEventListener(el.tagName==='SELECT'?'change':'input',e=>{const k=el.dataset.k;let val=el.value;if(k==='v')val=+val;if(k==='m'){t.m=val;t.v=val==='hosts'?Math.max(1,size(+t.v)-CLOUDS[S.cloud].reserved):hostsToPrefix(+t.v||1,CLOUDS[S.cloud].reserved,S.growth);render();return;}t[k]=val;if(k==='v'||k==='r')render();else softRender();}));
+    d.querySelectorAll('[data-z]').forEach(el=>{const z=+el.dataset.z;const put=v=>{if(!Array.isArray(t.x))t.x=[];t.x[z]=v;softRender();};
+      el.addEventListener('input',()=>put(el.value));el.addEventListener('change',()=>{el.value=cleanName(el.value);put(el.value);});});
     d.querySelector('.del').onclick=()=>{S.tiers.splice(i,1);render();};box.appendChild(d);});
+  syncTierNames();
+}
+// a tier-name or subnet-name edit: recompute and redraw everything except the tier editor itself, so the caret stays where it is
+function softRender(){R=plan();renderKpis();renderMap();renderZones();renderChecks();renderTable();renderExport();renderBlueprint();renderPresets();syncTierNames();saveHash();}
+// the "Subnet names" line, the placeholders and the duplicate marks of every tier card
+function syncTierNames(){
+  const C=CLOUDS[S.cloud];if(!C.zones)return;const slots=S.futureAz?S.az+1:S.az;const aws=S.cloud==='aws'||S.cloud==='generic';
+  document.querySelectorAll('#tiers .tier').forEach((d,i)=>{const t=S.tiers[i];const box=d.querySelector('.names');if(!t||!box)return;
+    const subs=Array.from({length:slots},(_,z)=>R.subnets.find(s=>s.tier.i===i&&s.z===z)||{name:customName(t,z,C)||autoName(t,z,C)});
+    const open=!d.querySelector('.ngrid').hidden;const has=!!tierX(t);
+    box.innerHTML=`${slots===1?'Subnet name':'Subnet names'}: ${subs.map(s=>`<b${s.dup?' class="dup" title="This name is used twice"':''}>${esc(s.name)}</b>`).join(', ')} · <button type="button" data-act="${has?'clear':open?'close':'open'}">${has?'Back to automatic names':open?'Hide the name boxes':slots===1?'Rename it':'Rename one'}</button>`;
+    box.querySelector('button').onclick=e=>{const a=e.target.dataset.act;if(a==='clear'){delete t.x;t.o=true;render();}else{t.o=a==='open';d.querySelector('.ngrid').hidden=d.querySelector('.nnote').hidden=!t.o;syncTierNames();if(t.o){const f=d.querySelector('.ngrid input');if(f)f.focus();}}};
+    d.querySelectorAll('.ngrid input').forEach(el=>{const z=+el.dataset.z;el.placeholder=autoName(t,z,C);el.classList.toggle('dup',!!(subs[z]&&subs[z].dup&&el.value));});
+    d.querySelector('.nnote').innerHTML=`Leave a box empty to keep the automatic name.${aws?` The exports put the ${S.cloud==='aws'?'VPC':'network'} name in front, for example <b>${esc(netName())}-${esc(subs[0].name)}</b>.`:''}`;});
 }
 function renderKpis(){
   const C=R.cloud;const pct=R.total?Math.round(R.used/R.total*100):0;const sub=R.subnets.filter(s=>!s.future);
@@ -942,7 +981,7 @@ function renderZones(){
   const g=$('azgrid');g.innerHTML='';const C=R.cloud;
   const cols=C.zones?R.slots:1;$('zoneNote').textContent=C.zones?`${R.zones} ${C.zoneWord}s${S.futureAz?' + 1 reserved':''}`:`${C.name} subnets are ${C.zoneWord}al - one per tier`;
   for(let z=0;z<cols;z++){const d=document.createElement('div');d.className='az';const fut=z>=R.zones;d.innerHTML=`<div class="azh">${C.zones?(fut?'future zone':`${C.zoneWord} ${zoneName(z)}`):'all zones'}<span>${R.subnets.filter(s=>s.z===z).reduce((a,s)=>a+s.usable,0).toLocaleString()} usable</span></div>`;
-    R.subnets.filter(s=>s.z===z).sort((a,b)=>a.tier.i-b.tier.i).forEach(s=>{const e=document.createElement('div');e.className='sn';e.style.borderLeftColor=s.tier.color;e.style.opacity=fut?.55:1;e.innerHTML=`<span class="role">${ROLES[s.tier.r].l}</span><b>${esc(s.tier.n)}</b><code>${s.cidr}</code><small>${s.firstUsable} … ${s.last} · ${fmt(s.usable)} usable</small>`;d.appendChild(e);});
+    R.subnets.filter(s=>s.z===z).sort((a,b)=>a.tier.i-b.tier.i).forEach(s=>{const e=document.createElement('div');e.className='sn';e.style.borderLeftColor=s.tier.color;e.style.opacity=fut?.55:1;e.innerHTML=`<span class="role">${ROLES[s.tier.r].l}</span><b>${esc(C.zones?s.name:s.tier.n)}</b><code>${s.cidr}</code><small>${s.firstUsable} … ${s.last} · ${fmt(s.usable)} usable</small>`;d.appendChild(e);});
     g.appendChild(d);}
 }
 function renderChecks(){
@@ -985,7 +1024,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');set
 
 /* ===================== state <-> url ===================== */
 function saveHash(){try{if(EMBED)return;history.replaceState(null,'','#'+encState());}catch(e){}}
-function loadHash(){try{const h=location.hash.slice(1);if(!h)return false;const s=JSON.parse(decodeURIComponent(escape(atob(h))));S.cloud=s.c in CLOUDS?s.c:'aws';S.addr=s.a||'10.0.0.0';S.pfx=+s.p||16;S.az=+s.z||3;S.futureAz=!!s.f;S.contig=s.k!==0;S.growth=+s.g||0;S.existing=s.e||'';S.routing=s.r!==0;S.nat=s.n===1?'regional':'zonal';S.name=typeof s.nm==='string'?cleanName(s.nm):'';if(Array.isArray(s.t)&&s.t.length)S.tiers=s.t.map(t=>({n:t[0],r:t[1]in ROLES?t[1]:'private',m:t[2]==='hosts'?'hosts':'prefix',v:+t[3]}));
+function loadHash(){try{const h=location.hash.slice(1);if(!h)return false;const s=JSON.parse(decodeURIComponent(escape(atob(h))));S.cloud=s.c in CLOUDS?s.c:'aws';S.addr=s.a||'10.0.0.0';S.pfx=+s.p||16;S.az=+s.z||3;S.futureAz=!!s.f;S.contig=s.k!==0;S.growth=+s.g||0;S.existing=s.e||'';S.routing=s.r!==0;S.nat=s.n===1?'regional':'zonal';S.name=typeof s.nm==='string'?cleanName(s.nm):'';if(Array.isArray(s.t)&&s.t.length)S.tiers=s.t.map(t=>({n:t[0],r:t[1]in ROLES?t[1]:'private',m:t[2]==='hosts'?'hosts':'prefix',v:+t[3],...(Array.isArray(t[4])?{x:t[4].slice(0,9).map(v=>cleanName(v))}:{})}));
   S.view=s.v==='x'?'expert':'guided';S.step=s.s?Math.max(1,Math.min(6,+s.s)):6;return true;}catch(e){return false;}}
 function syncInputs(){
   $('addr').value=S.addr;$('vpcName').value=S.name;$('pfx').value=S.pfx;$('futureAz').checked=S.futureAz;$('contig').checked=S.contig;$('growth').value=S.growth;$('existing').value=S.existing;$('routing').checked=S.routing;
@@ -1025,7 +1064,11 @@ function renderBlueprint(){
   const svg=$('bp');const C=R.cloud;const guided=S.view==='guided';const st=guided?S.step:6;
   const hasVpc=!!R.vpc&&!R.errors.some(e=>e.startsWith('Enter'))&&st>=2;const showLanes=hasVpc&&st>=3;const showSubs=showLanes&&st>=4&&R.subnets.length>0;const showExt=hasVpc&&st>=5&&R.existing.length>0;
   const lanes=showLanes?(C.zones?R.slots:1):1;const tiers=R.tiers;const hasPub=showSubs&&tiers.some(t=>t.r==='public');
-  const LW=C.zones?200:420,LG=12,PAD=20,ROWH=58,ROWG=8;const TOP=hasPub?96:40;
+  // 1.6.0: each box carries the subnet's own name; a lane widens (200 to 280) so the longest name fits beside the role label
+  const bpName=s=>C.zones?s.name:s.tier.n;const roleW=t=>ROLES[t.r].l.length*6.4+12;
+  const needW=showSubs&&C.zones?Math.max(0,...R.subnets.map(s=>47+bpName(s).length*7.1+roleW(s.tier))):0;
+  const LW=C.zones?Math.min(280,Math.max(200,Math.ceil(needW))):420,LG=12,PAD=20,ROWH=58,ROWG=8;const TOP=hasPub?96:40;
+  const bpFit=s=>{const nm=bpName(s);const max=Math.max(8,Math.floor((LW-16-24-roleW(s.tier)-6)/7.1));if(nm.length<=max)return nm;const tail=Math.min(6,Math.floor(max/3));return nm.slice(0,max-tail-1)+'…'+nm.slice(-tail);};
   const rows=showSubs?tiers.length:1;const laneTop=42;const laneH=rows*(ROWH+ROWG)+16;const freeH=showSubs&&R.free.length?34:0;
   const vpcW=Math.max(PAD*2+lanes*LW+(lanes-1)*LG,480);const vpcH=laneTop+laneH+freeH+12;
   const EXW=showExt?240:0;const X0=30,Y0=TOP;const W=X0+vpcW+(EXW?EXW+70:0)+30;const H=Y0+vpcH+36;
@@ -1048,7 +1091,7 @@ function renderBlueprint(){
       if(showSubs)tiers.forEach((t,i)=>{const s=R.subnets.find(x=>x.tier.i===t.i&&x.z===z);if(!s)return;const sx=lx+8,sy=Y0+laneTop+26+i*(ROWH+ROWG),sw=LW-16;const d=1500+i*220+z*110;
         const by=sy+ROWH-21;const badge=fut?'':(S.cloud==='aws'||S.cloud==='generic')&&t.r==='public'&&S.routing&&S.nat!=='regional'?`<rect class="badge" x="${sx+sw-44}" y="${by}" width="36" height="16" rx="8" style="stroke:var(--amber)"/><text class="s" x="${sx+sw-26}" y="${by+11.5}" text-anchor="middle" style="fill:var(--amber);font-weight:700">NAT</text>`:(t.r==='data'||t.r==='isolated')?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="fill:var(--green);font-weight:600">no internet route</text>`:t.r==='transit'?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="font-weight:600">TGW attach</text>`:'';
         const label=`${s.name} · ${s.cidr}\n${s.first} - ${s.last}\n${fmt(s.usable)} usable · ${s.reserved.length} reserved${s.future?'\n(reserved for a future zone)':''}`;
-        const isNew=add(`sn:${t.n}:${z}`,`<rect class="sn" data-b="${s.base}" data-tip="${esc(label)}" x="${sx}" y="${sy}" width="${sw}" height="${ROWH}" rx="8" fill="${t.color}" fill-opacity=".13" stroke="${t.color}"/><rect x="${sx}" y="${sy+10}" width="4" height="${ROWH-20}" rx="2" fill="${t.color}"/><text class="t" x="${sx+14}" y="${sy+20}">${esc(t.n)}</text><text class="s" x="${sx+sw-10}" y="${sy+19}" text-anchor="end" style="font-weight:700;letter-spacing:.4px">${ROLES[t.r].l.toUpperCase()}</text>${badge}<g class="${bpShown.has(`sn:${t.n}:${z}`)?'':'fade'}" style="animation-delay:${d+380}ms"><text class="m" x="${sx+14}" y="${sy+38}">${s.cidr}</text><text class="s" x="${sx+14}" y="${sy+51}">${fmt(s.usable)} usable${s.future?' · reserved':''}</text></g>`,d,fut?'future':'');});
+        const isNew=add(`sn:${t.n}:${z}`,`<rect class="sn" data-b="${s.base}" data-tip="${esc(label)}" x="${sx}" y="${sy}" width="${sw}" height="${ROWH}" rx="8" fill="${t.color}" fill-opacity=".13" stroke="${t.color}"/><rect x="${sx}" y="${sy+10}" width="4" height="${ROWH-20}" rx="2" fill="${t.color}"/><text class="t" x="${sx+14}" y="${sy+20}">${esc(bpFit(s))}</text><text class="s" x="${sx+sw-10}" y="${sy+19}" text-anchor="end" style="font-weight:700;letter-spacing:.4px">${ROLES[t.r].l.toUpperCase()}</text>${badge}<g class="${bpShown.has(`sn:${t.n}:${z}`)?'':'fade'}" style="animation-delay:${d+380}ms"><text class="m" x="${sx+14}" y="${sy+38}">${s.cidr}</text><text class="s" x="${sx+14}" y="${sy+51}">${fmt(s.usable)} usable${s.future?' · reserved':''}</text></g>`,d,fut?'future':'');});
     }
     if(freeH){const fy=Y0+laneTop+laneH+6;const list=R.free.map(f=>cidrStr(f.base,f.prefix));add('free',`<rect class="free" x="${X0+PAD}" y="${fy}" width="${vpcW-PAD*2}" height="26" rx="6"/><text class="s" x="${X0+PAD+10}" y="${fy+17}">free for later: ${list.slice(0,4).join(', ')}${list.length>4?` +${list.length-4} more`:''} · ${Math.round((R.total-R.used)/R.total*100)}% of the network</text>`,2600);}
     if(showExt){const ex=R.existing.slice(0,6);const bx=X0+vpcW+70;ex.forEach((e,i)=>{const by=Y0+8+i*54;const hit=!!e.hit;const bad=!!e.bad;

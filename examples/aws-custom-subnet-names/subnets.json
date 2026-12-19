@@ -1,0 +1,319 @@
+{
+  "tool": "jhooq.com VPC Subnet Planner",
+  "cloud": "aws",
+  "network": "10.40.0.0/16",
+  "zones": 3,
+  "tiers": [
+    {
+      "name": "public",
+      "role": "public",
+      "prefix": 24
+    },
+    {
+      "name": "private",
+      "role": "private",
+      "prefix": 20
+    },
+    {
+      "name": "database",
+      "role": "data",
+      "prefix": 24
+    }
+  ],
+  "subnets": [
+    {
+      "name": "private-a",
+      "tier": "private",
+      "role": "private",
+      "zone": "a",
+      "cidr": "10.40.0.0/20",
+      "first": "10.40.0.0",
+      "last": "10.40.15.255",
+      "usable": 4091,
+      "reserved": [
+        {
+          "ip": "10.40.0.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.0.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.0.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.0.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.15.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    },
+    {
+      "name": "private-b",
+      "tier": "private",
+      "role": "private",
+      "zone": "b",
+      "cidr": "10.40.16.0/20",
+      "first": "10.40.16.0",
+      "last": "10.40.31.255",
+      "usable": 4091,
+      "reserved": [
+        {
+          "ip": "10.40.16.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.16.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.16.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.16.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.31.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    },
+    {
+      "name": "private-c",
+      "tier": "private",
+      "role": "private",
+      "zone": "c",
+      "cidr": "10.40.32.0/20",
+      "first": "10.40.32.0",
+      "last": "10.40.47.255",
+      "usable": 4091,
+      "reserved": [
+        {
+          "ip": "10.40.32.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.32.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.32.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.32.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.47.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    },
+    {
+      "name": "edge-a",
+      "tier": "public",
+      "role": "public",
+      "zone": "a",
+      "cidr": "10.40.64.0/24",
+      "first": "10.40.64.0",
+      "last": "10.40.64.255",
+      "usable": 251,
+      "reserved": [
+        {
+          "ip": "10.40.64.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.64.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.64.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.64.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.64.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    },
+    {
+      "name": "public-b",
+      "tier": "public",
+      "role": "public",
+      "zone": "b",
+      "cidr": "10.40.65.0/24",
+      "first": "10.40.65.0",
+      "last": "10.40.65.255",
+      "usable": 251,
+      "reserved": [
+        {
+          "ip": "10.40.65.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.65.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.65.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.65.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.65.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    },
+    {
+      "name": "public-c",
+      "tier": "public",
+      "role": "public",
+      "zone": "c",
+      "cidr": "10.40.66.0/24",
+      "first": "10.40.66.0",
+      "last": "10.40.66.255",
+      "usable": 251,
+      "reserved": [
+        {
+          "ip": "10.40.66.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.66.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.66.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.66.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.66.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    },
+    {
+      "name": "orders-db",
+      "tier": "database",
+      "role": "data",
+      "zone": "a",
+      "cidr": "10.40.68.0/24",
+      "first": "10.40.68.0",
+      "last": "10.40.68.255",
+      "usable": 251,
+      "reserved": [
+        {
+          "ip": "10.40.68.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.68.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.68.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.68.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.68.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    },
+    {
+      "name": "database-b",
+      "tier": "database",
+      "role": "data",
+      "zone": "b",
+      "cidr": "10.40.69.0/24",
+      "first": "10.40.69.0",
+      "last": "10.40.69.255",
+      "usable": 251,
+      "reserved": [
+        {
+          "ip": "10.40.69.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.69.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.69.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.69.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.69.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    },
+    {
+      "name": "reporting-db",
+      "tier": "database",
+      "role": "data",
+      "zone": "c",
+      "cidr": "10.40.70.0/24",
+      "first": "10.40.70.0",
+      "last": "10.40.70.255",
+      "usable": 251,
+      "reserved": [
+        {
+          "ip": "10.40.70.0",
+          "use": "network address"
+        },
+        {
+          "ip": "10.40.70.1",
+          "use": "VPC router"
+        },
+        {
+          "ip": "10.40.70.2",
+          "use": "Amazon DNS (Route 53 Resolver)"
+        },
+        {
+          "ip": "10.40.70.3",
+          "use": "reserved for future use"
+        },
+        {
+          "ip": "10.40.70.255",
+          "use": "network broadcast (reserved)"
+        }
+      ]
+    }
+  ],
+  "free": [
+    "10.40.72.0/21",
+    "10.40.80.0/20",
+    "10.40.96.0/19",
+    "10.40.128.0/17"
+  ]
+}

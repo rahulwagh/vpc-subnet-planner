@@ -23,6 +23,9 @@ const SCENARIOS = [
     about: 'Azure, 10.20.0.0/16. Azure subnets span all zones, so each tier is one subnet; 5 addresses reserved per subnet.' },
   { dir: 'gcp-three-tier', cloud: 'gcp', addr: '10.30.0.0', pfx: 16, az: 3, futureAz: false, preset: 'Three tier (web, app, data)',
     about: 'Google Cloud, 10.30.0.0/16. Subnets are regional; 4 addresses reserved per subnet.' },
+  { dir: 'aws-custom-subnet-names', cloud: 'aws', addr: '10.40.0.0', pfx: 16, az: 3, futureAz: false, preset: 'Three tier (web, app, data)',
+    names: { public: ['edge-a'], database: ['orders-db', '', 'reporting-db'] },
+    about: 'The three-tier plan with three subnets renamed by hand (1.6.0): edge-a, orders-db and reporting-db. Every other subnet keeps its automatic tier-zone name.' },
 ];
 
 const files = { aws: { 'main.tf': 'tfAws', 'template.yaml': 'cfnAws' }, azure: { 'azure.sh': 'azureCli' }, gcp: { 'gcloud.sh': 'gcloud' } };
@@ -30,13 +33,14 @@ const common = { 'subnets.csv': 'csv', 'subnets.json': 'json', 'subnets.md': 'md
 
 for (const sc of SCENARIOS) {
   e.configure({ cloud: sc.cloud, addr: sc.addr, pfx: sc.pfx, az: sc.az, futureAz: !!sc.futureAz, contig: true, growth: sc.growth ?? 50, existing: '', routing: true, nat: sc.nat || 'zonal', preset: sc.preset });
+  for (const [tier, x] of Object.entries(sc.names || {})) e.S.tiers.find(t => t.n === tier).x = x;
   const R = e.run();
   if (R.errors.length) throw new Error(sc.dir + ': ' + R.errors.join('; '));
   const dir = path.join(ROOT, 'examples', sc.dir);
   fs.mkdirSync(dir, { recursive: true });
   for (const [name, fn] of Object.entries({ ...(files[sc.cloud] || {}), ...common })) fs.writeFileSync(path.join(dir, name), e[fn](R) + '\n');
   const review = R.review.items.map(i => `- **${i.k.toUpperCase()}** ${i.t}`).join('\n');
-  const hash = Buffer.from(JSON.stringify({ c: e.S.cloud, a: e.S.addr, p: e.S.pfx, z: e.S.az, f: e.S.futureAz ? 1 : 0, k: 1, g: e.S.growth, e: '', t: e.S.tiers.map(t => [t.n, t.r, t.m, t.v]), r: 1, n: e.S.nat === 'regional' ? 1 : 0 })).toString('base64').replace(/=+$/, '');
+  const hash = Buffer.from(JSON.stringify({ c: e.S.cloud, a: e.S.addr, p: e.S.pfx, z: e.S.az, f: e.S.futureAz ? 1 : 0, k: 1, g: e.S.growth, e: '', t: e.S.tiers.map(t => (t.x ? [t.n, t.r, t.m, t.v, t.x] : [t.n, t.r, t.m, t.v])), r: 1, n: e.S.nat === 'regional' ? 1 : 0 })).toString('base64').replace(/=+$/, '');
   fs.writeFileSync(path.join(dir, 'README.md'), `# ${sc.dir}
 
 ${sc.about}

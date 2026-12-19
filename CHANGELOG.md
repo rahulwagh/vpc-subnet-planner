@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0 - 2026-12-19
+
+- **The diagram shows each subnet's own name.** The blueprint and the zone cards printed the tier name in every zone, so three zones showed the same label three times. They now show `public-a`, `public-b`, `public-c`, the names the table and the exports already used. A zone column widens for long names.
+- **Custom name per subnet.** Under every tier a line lists its subnet names; "Rename one" opens a box per zone (AWS and Generic). A name typed there replaces the automatic one in the diagram, the table, Terraform, CloudFormation, CSV, Markdown, JSON and draw.io. An empty box keeps the automatic name. Names are cleaned like the network name; on AWS the network name still goes in front of the tag.
+- **Duplicate names are flagged.** Two subnets with one name (also two tiers with one name) are marked red and cost 25 points in the design review, because the Terraform map key or the CloudFormation logical ID would collide. CloudFormation logical IDs are made unique when two names differ only in punctuation.
+- Custom names are kept in the permalink as a fifth element of the tier (`t`). A plan without custom names produces a byte-identical link and identical exports.
+- Azure and Google Cloud are unchanged: a tier is one subnet there and the tier name is the subnet name.
+- New example `aws-custom-subnet-names`, validated by CI with `terraform validate`; six new engine tests.
+
 ## 1.5.0 - 2026-12-18
 
 - **Network name.** Step 2 has an optional name field under the network CIDR (VPC name on AWS and Google Cloud, VNet name on Azure). The name is shown on the blueprint, in the review summary and in the draw.io diagram.

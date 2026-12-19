@@ -280,3 +280,64 @@ test('a network name is cleaned, used in every export and the permalink, and abs
   e.configure({ cloud: 'gcp' });
   assert.match(e.gcloud(e.run()), /NET=jhooq-prod-vpc/, 'Google Cloud network names are lowercase with hyphens');
 });
+
+// ---- 1.6.0: subnet names ----
+const tierNames = (R, i) => R.subnets.filter(s => s.tier.i === i).sort((a, b) => a.z - b.z).map(s => s.name);
+test('subnets are named tier-zone, and a custom name replaces one subnet only', () => {
+  const e = fresh();
+  same(tierNames(e.run(), 0), ['public-a', 'public-b', 'public-c']);
+  e.S.tiers[0].x = ['edge', '', null];
+  const R = e.run();
+  same(tierNames(R, 0), ['edge', 'public-b', 'public-c']);
+  same(R.dups, []);
+  e.S.tiers[0].x = ['  my "edge" subnet  '];
+  assert.equal(tierNames(e.run(), 0)[0], 'my-edge-subnet', 'cleaned like the network name');
+});
+test('a custom subnet name reaches every export', () => {
+  const e = fresh();
+  e.S.tiers[2].x = [undefined, 'orders-db'];
+  const R = e.run();
+  assert.match(e.tfAws(R), /"orders-db"\s+= \{ cidr = cidrsubnet\(local\.vpc_cidr, 8, 69\), az = 1, tier = "database"/);
+  assert.match(e.cfnAws(R), /\n  OrdersDbSubnet:\n/);
+  assert.match(e.cfnAws(R), /\$\{Name\}-orders-db"/);
+  assert.match(e.csv(R), /\norders-db,database,data,b,10\.0\.69\.0\/24,/);
+  assert.match(e.md(R), /\| orders-db \| database/);
+  assert.ok(JSON.parse(e.json(R)).subnets.some(s => s.name === 'orders-db' && s.cidr === '10.0.69.0/24'));
+  assert.match(e.drawio(R), /orders-db/);
+});
+test('duplicate subnet names are flagged in the review, also when two tiers share a name', () => {
+  const e = fresh();
+  const before = e.run().review.score;
+  e.S.tiers[0].x = ['private-b'];
+  const R = e.run();
+  same(R.dups, ['private-b']);
+  assert.equal(R.review.score, before - 25);
+  assert.ok(R.review.items.some(i => i.k === 'bad' && /both named private-b/.test(i.t)));
+  delete e.S.tiers[0].x;
+  e.S.tiers[1].n = 'public';
+  same(e.run().dups, ['public-a', 'public-b', 'public-c']);
+});
+test('CloudFormation logical IDs stay unique when names differ only in punctuation', () => {
+  const e = fresh();
+  e.S.tiers[0].x = ['app-1', 'app.1'];
+  const ids = e.cfnAws(e.run()).split('\n').filter(l => /^  [A-Za-z0-9]+Subnet:$/.test(l));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.includes('  App1Subnet:') && ids.includes('  App12Subnet:'));
+});
+test('the permalink keeps custom names, and a plan without them is byte-identical to 1.5.0', () => {
+  const e = fresh();
+  const plain = e.encState();
+  e.S.tiers[0].x = ['edge', '', ''];
+  const s = JSON.parse(Buffer.from(e.encState(), 'base64').toString('utf8'));
+  same(s.t[0], ['public', 'public', 'prefix', 24, ['edge']]);
+  assert.equal(s.t[1].length, 4);
+  delete e.S.tiers[0].x;
+  assert.equal(e.encState(), plain);
+});
+test('Azure and Google Cloud ignore custom subnet names', () => {
+  for (const cloud of ['azure', 'gcp']) {
+    const e = fresh({ cloud });
+    e.S.tiers[0].x = ['edge'];
+    same(tierNames(e.run(), 0), ['public-1']);
+  }
+});

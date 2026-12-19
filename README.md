@@ -20,7 +20,7 @@ The planner asks one question at a time and draws the network underneath as you 
 1. **Where are you building?** AWS, Azure, Google Cloud or a data centre (official logos, one line on what each one means for subnets).
 2. **Which address space?** Type a CIDR or pick a common one. The VPC box draws itself with its range.
 3. **How many zones?** Each zone becomes a column. Skipped on Azure and Google Cloud, where subnets are not zonal.
-4. **What goes inside?** Pick a layout, edit the tiers. Subnets drop into each zone column one by one, named first, CIDR and usable count a moment later, with NAT and "no internet route" badges.
+4. **What goes inside?** Pick a layout, edit the tiers. Subnets drop into each zone column one by one, named first (`public-a`, `public-b`, `public-c`), CIDR and usable count a moment later, with NAT and "no internet route" badges. "Rename one" under a tier gives a single subnet a name of your own; it is used in the diagram, the table and every export.
 5. **What must it not collide with?** Paste existing networks; each one appears beside the VPC with a clear or overlaps line.
 6. **Your design.** Summary with edit links, share link, replay, and the full results below.
 
