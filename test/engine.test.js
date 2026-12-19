@@ -334,10 +334,17 @@ test('the permalink keeps custom names, and a plan without them is byte-identica
   delete e.S.tiers[0].x;
   assert.equal(e.encState(), plain);
 });
-test('Azure and Google Cloud ignore custom subnet names', () => {
+test('Azure and Google Cloud name a subnet exactly like its tier, in the table and in the exports, and ignore custom names', () => {
   for (const cloud of ['azure', 'gcp']) {
     const e = fresh({ cloud });
     e.S.tiers[0].x = ['edge'];
-    same(tierNames(e.run(), 0), ['public-1']);
+    const R = e.run();
+    same(R.subnets.map(s => s.name).sort(), ['database', 'private', 'public']);
+    assert.match(e.csv(R), /\npublic,public,public,/);
+    assert.match(e.md(R), /\| public \| public \(Public\)/);
+    assert.ok(JSON.parse(e.json(R)).subnets.every(s => s.name === s.tier));
+    assert.match(cloud === 'azure' ? e.azureCli(R) : e.gcloud(R), cloud === 'azure' ? /--name public --address-prefixes/ : /subnets create public --project/);
+    e.S.tiers[1].n = 'public';
+    same(e.run().dups, ['public'], 'two tiers with one name are still flagged');
   }
 });

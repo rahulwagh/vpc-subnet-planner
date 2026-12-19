@@ -701,7 +701,8 @@ function splitFree(a,b){const out=[];let c=a;while(c<b){let p=32;while(p>0&&c%si
 function mkSubnet(t,z,b,p,C,reserveOnly){const res=C.reservedList(b,p);return{tier:t,z,base:b,prefix:p,cidr:cidrStr(b,p),first:n2ip(b),last:n2ip(b+size(p)-1),total:size(p),usable:size(p)-C.reserved,reserved:res,name:customName(t,z,C)||autoName(t,z,C),custom:!!customName(t,z,C),future:reserveOnly,firstUsable:n2ip(b+(C.name==='Google Cloud'?2:(C.reserved>2?4:1)))};}
 const zoneName=z=>'abcdefgh'[z]||String(z+1);
 // 1.6.0: a subnet is named <tier>-<zone letter> unless the tier carries a custom name for that zone (t.x[z]); zonal clouds only
-const autoName=(t,z,C)=>`${t.n}-${C.zones?zoneName(z):'1'}`;
+// 1.6.1: on Azure and Google Cloud a tier is one subnet, so the subnet is named exactly like the tier, as the az and gcloud exports always did (it was <tier>-1 in the table)
+const autoName=(t,z,C)=>C.zones?`${t.n}-${zoneName(z)}`:t.n;
 const customName=(t,z,C)=>C.zones&&Array.isArray(t.x)?cleanName(t.x[z]):'';
 const tierX=t=>{const a=Array.from(Array.isArray(t.x)?t.x.slice(0,9):[],v=>cleanName(v));while(a.length&&!a[a.length-1])a.pop();return a.length?a:null;};
 

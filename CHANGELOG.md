@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1 - 2026-12-19
+
+- **Azure and Google Cloud: the table matches the exports.** A tier is one subnet on those clouds, and the `az` and `gcloud` exports always created it under the tier name (`public`). The subnet table, CSV, Markdown, JSON and draw.io said `public-1`. They now say `public` too. AWS and Generic are unchanged.
+
 ## 1.6.0 - 2026-12-19
 
 - **The diagram shows each subnet's own name.** The blueprint and the zone cards printed the tier name in every zone, so three zones showed the same label three times. They now show `public-a`, `public-b`, `public-c`, the names the table and the exports already used. A zone column widens for long names.

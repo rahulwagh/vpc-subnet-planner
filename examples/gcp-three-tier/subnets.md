@@ -1,8 +1,8 @@
 | Name | Tier | Zone | CIDR | Range | Usable |
 |---|---|---|---|---|---|
-| private-1 | private (Private) | a | `10.30.0.0/20` | 10.30.0.0 - 10.30.15.255 | 4,092 |
-| public-1 | public (Public) | a | `10.30.16.0/24` | 10.30.16.0 - 10.30.16.255 | 252 |
-| database-1 | database (Database) | a | `10.30.17.0/24` | 10.30.17.0 - 10.30.17.255 | 252 |
+| private | private (Private) | a | `10.30.0.0/20` | 10.30.0.0 - 10.30.15.255 | 4,092 |
+| public | public (Public) | a | `10.30.16.0/24` | 10.30.16.0 - 10.30.16.255 | 252 |
+| database | database (Database) | a | `10.30.17.0/24` | 10.30.17.0 - 10.30.17.255 | 252 |
 | free | - | - | `10.30.18.0/23` | - | 512 addresses |
 | free | - | - | `10.30.20.0/22` | - | 1,024 addresses |
 | free | - | - | `10.30.24.0/21` | - | 2,048 addresses |

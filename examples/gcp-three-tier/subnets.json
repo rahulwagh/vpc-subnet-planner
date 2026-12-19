@@ -22,7 +22,7 @@
   ],
   "subnets": [
     {
-      "name": "private-1",
+      "name": "private",
       "tier": "private",
       "role": "private",
       "zone": "a",
@@ -50,7 +50,7 @@
       ]
     },
     {
-      "name": "public-1",
+      "name": "public",
       "tier": "public",
       "role": "public",
       "zone": "a",
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "name": "database-1",
+      "name": "database",
       "tier": "database",
       "role": "data",
       "zone": "a",
