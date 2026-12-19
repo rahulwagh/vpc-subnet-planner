@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.1 - 2026-12-19
+
+The "Internet access" line that 1.7.0 added under the tiers was easy to miss: one small label, three small buttons, and a sentence that explained the result but not the choice.
+
+- **Step 4 has two sub-steps on AWS.** 4a "Tiers and sizes" holds the layouts and the tier cards, with a link that jumps to 4b. 4b "Internet access" is a panel of its own.
+- **The NAT gateway choice is three cards.** The panel asks one question, how the private subnets should reach the internet, and each answer says what it means and what it costs per month: one NAT gateway per zone, one Regional NAT gateway, or no NAT gateway.
+- Azure, Google Cloud and Generic are unchanged (no sub-step headings, no panel).
+- No change to the engine, the exports or the share links; the 30 tests are the same.
+
 ## 1.7.0 - 2026-12-19
 
 The diagram always drew an internet gateway and a NAT gateway on every public subnet, but the only place to change that was a small control in the Export tab, and the route tables behind it were visible only in the generated code.

@@ -297,9 +297,25 @@ body:not(.guided) .clouds b{font-size:.78rem}
 .tier .ngrid input.dup{border-color:var(--red)}
 .tier .nnote{grid-column:2/4;font-size:.72rem;color:var(--muted);line-height:1.35}
 /* 1.7.0: "Internet access" under the tiers (NAT gateway: one per zone, Regional or none), a Routing card that lists what the plan creates besides the subnets, NAT gateways and their route tables named by zone letter */
-.inet .lbl2{font-size:.84rem;color:var(--muted);font-weight:600}
-.inet .seg button{padding:5px 10px;font-size:.8rem}
 .inet .hint b{color:var(--ink)}
+/* 1.7.1: on AWS step 4 has two sub-steps; "4b Internet access" is a panel with one card per NAT gateway choice */
+.subhd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1rem;color:var(--ink)}
+.subn{display:inline-grid;place-items:center;min-width:30px;height:22px;padding:0 8px;border-radius:999px;background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;font-size:.74rem;font-weight:700}
+.inet{display:flex;flex-direction:column;gap:10px;border:1.5px solid color-mix(in srgb,var(--blue) 55%,var(--line));background:color-mix(in srgb,var(--blue) 7%,var(--paper));border-radius:12px;padding:14px 16px}
+.inet .hint{font-size:.8rem;color:var(--muted)}
+.inetq{margin:0;font-size:.9rem;color:var(--text)}
+.inetq b{color:var(--ink)}
+.natopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.natopts button{display:flex;flex-direction:column;gap:5px;text-align:left;border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:11px 12px;cursor:pointer;font:inherit;color:var(--text)}
+.natopts button:hover{border-color:var(--blue)}
+.natopts button.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 30%,transparent)}
+.natopts .t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.9rem;color:var(--ink)}
+.natopts .t::before{content:"";flex:none;box-sizing:border-box;width:15px;height:15px;border-radius:50%;border:2px solid var(--muted)}
+.natopts button.on .t::before{border:5px solid var(--blue)}
+.natopts .d{font-size:.8rem;color:var(--muted);line-height:1.4}
+.natopts .c{margin-top:auto;padding-top:3px;font-size:.8rem;font-weight:700;color:var(--ink)}
+.subjump{margin-left:auto;font-size:.82rem;font-weight:600}
+@media (max-width:760px){.natopts{grid-template-columns:1fr}}
 .linkbtn{border:0;background:none;color:var(--blue);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
 #rt td:first-child,#rt th:first-child{width:1%;color:var(--muted)}
 #rt td.what{white-space:nowrap;font-weight:600;color:var(--ink)}
@@ -425,11 +441,18 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
       <div class="card step" data-step="4">
         <div class="hd"><h2><span class="num">4</span> What goes inside?</h2><button class="btn small" id="addTier">+ Add tier</button></div>
         <div class="bd stack">
+          <div class="subhd" id="sub4a"><span class="subn">4a</span>Tiers and sizes<button type="button" class="linkbtn subjump" data-act="nat">Next: 4b Internet access &darr;</button></div>
           <div class="field"><label>Start from a layout</label><div class="presets" id="presets"></div></div>
           <div class="field"><label>Tiers <span class="hint">- one subnet per tier per zone</span></label><div id="tiers"></div></div>
           <div class="hint">Size by <b>prefix</b> or by <b>hosts needed</b> - the planner picks the smallest prefix that fits the hosts plus the cloud's reserved addresses and your growth headroom.</div>
-          <div class="field inet" id="inetField"><label>Internet access <span class="hint">- follows the role of each tier</span></label>
-            <div class="row" id="natRow"><span class="lbl2">NAT gateway</span><div class="seg" id="natSeg"><button data-v="zonal" class="on">One per zone</button><button data-v="regional">Regional</button><button data-v="none">None</button></div></div>
+          <div class="inet" id="inetField">
+            <div class="subhd"><span class="subn">4b</span>Internet access</div>
+            <p class="inetq" id="inetQ">Public subnets get an internet gateway. How should the <b>private subnets</b> reach the internet?</p>
+            <div class="natopts" id="natSeg" role="group" aria-label="NAT gateway">
+              <button type="button" data-v="zonal" class="on"><span class="t">One NAT gateway per zone</span><span class="d" id="natD0"></span><span class="c" id="natC0"></span></button>
+              <button type="button" data-v="regional"><span class="t">One Regional NAT gateway</span><span class="d" id="natD1"></span><span class="c" id="natC1"></span></button>
+              <button type="button" data-v="none"><span class="t">No NAT gateway</span><span class="d" id="natD2"></span><span class="c" id="natC2"></span></button>
+            </div>
             <div class="hint" id="inetHint"></div>
           </div>
           <div class="teach" id="teach2"></div>
@@ -1061,12 +1084,18 @@ function renderTable(){
 }
 // 1.7.0: the "Internet access" line of the tiers step - what the roles and the NAT choice add up to
 function renderInet(){
-  const f=$('inetField');if(!f)return;const aws=S.cloud==='aws';f.style.display=aws?'':'none';if(!aws)return;
+  const f=$('inetField');if(!f)return;const aws=S.cloud==='aws';f.style.display=aws?'':'none';$('sub4a').style.display=aws?'':'none';if(!aws)return;
   const hasPub=R.tiers.some(t=>t.r==='public');const z=R.zones,pl=z>1?'s':'',m=(z*0.045*730).toFixed(0);
-  $('natRow').style.display=hasPub&&S.routing?'':'none';
+  const show=hasPub&&S.routing;$('natSeg').style.display=show?'':'none';$('inetQ').style.display=show?'':'none';
+  $('natD0').textContent=z>1?`A NAT gateway in each of your ${z} zones. If one zone fails, the other zones keep their internet access.`:'One NAT gateway in the public subnet of your zone.';
+  $('natC0').textContent=`About $${m} per month before data`;
+  $('natD1').textContent=`One NAT gateway that is active in your ${z} zone${pl}.`+(z>1?` One resource to create instead of ${z}.`:'');
+  $('natC1').textContent=`About $${m} per month before data`;
+  $('natD2').textContent='Private subnets get no route to the internet. They cannot download updates or call outside services.';
+  $('natC2').textContent='$0 per month';
   $('inetHint').innerHTML=!S.routing?'Routing is switched off in the Export tab, so the code creates the VPC and the subnets only. <button type="button" class="linkbtn" data-act="routing-on">Switch routing on</button>'
     :!hasPub?'No tier has the role Public, so this plan has no internet gateway and no NAT gateway. Give one tier the role Public to add them.'
-    :`Public subnets get an <b>internet gateway</b>. `+(S.nat==='regional'?`Private subnets go out through <b>one Regional NAT gateway</b>, active in ${z} zone${pl}: about $${m} per month before data, the same as one per zone.`:S.nat==='none'?`<b>No NAT gateway</b>: private subnets get no route to the internet, which saves about $${m} per month.`:`Private subnets go out through <b>${z} NAT gateway${pl}</b>, one in the public subnet of each zone: about $${m} per month before data.`)+` Database and isolated subnets never get an internet route. The Routing table in the review lists every gateway and route table with its name.`;
+    :'Database and isolated subnets never get an internet route. The diagram follows your choice, and the Routing table in the review lists every gateway and route table with its name.';
 }
 // 1.7.0: the Routing card - the gateways and route tables behind the diagram, with their names, in creation order
 function renderRouting(){
