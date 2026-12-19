@@ -99,6 +99,7 @@ Resources:
 
   InternetGateway:
     Type: AWS::EC2::InternetGateway
+    Properties: { Tags: [{ Key: Name, Value: !Sub "${Name}-igw" }] }
   AttachGateway:
     Type: AWS::EC2::VPCGatewayAttachment
     Properties: { VpcId: !Ref VPC, InternetGatewayId: !Ref InternetGateway }
@@ -124,7 +125,7 @@ Resources:
   NatRegional:
     Type: AWS::EC2::NatGateway
     DependsOn: AttachGateway
-    Properties: { AvailabilityMode: regional, VpcId: !Ref VPC }
+    Properties: { AvailabilityMode: regional, VpcId: !Ref VPC, Tags: [{ Key: Name, Value: !Sub "${Name}-nat-regional" }] }
   PrivateRouteTable:
     Type: AWS::EC2::RouteTable
     Properties: { VpcId: !Ref VPC, Tags: [{ Key: Name, Value: !Sub "${Name}-private-rt" }] }

@@ -20,7 +20,7 @@ The planner asks one question at a time and draws the network underneath as you 
 1. **Where are you building?** AWS, Azure, Google Cloud or a data centre (official logos, one line on what each one means for subnets).
 2. **Which address space?** Type a CIDR or pick a common one. The VPC box draws itself with its range.
 3. **How many zones?** Each zone becomes a column. Skipped on Azure and Google Cloud, where subnets are not zonal.
-4. **What goes inside?** Pick a layout, edit the tiers. Subnets drop into each zone column one by one, named first (`public-a`, `public-b`, `public-c`), CIDR and usable count a moment later, with NAT and "no internet route" badges. "Rename one" under a tier gives a single subnet a name of your own; it is used in the diagram, the table and every export.
+4. **What goes inside?** Pick a layout, edit the tiers. Subnets drop into each zone column one by one, named first (`public-a`, `public-b`, `public-c`), CIDR and usable count a moment later, with NAT and "no internet route" badges. Under the tiers, "Internet access" says what the roles add up to and holds the NAT gateway choice: one per zone, Regional or none. "Rename one" under a tier gives a single subnet a name of your own; it is used in the diagram, the table and every export.
 5. **What must it not collide with?** Paste existing networks; each one appears beside the VPC with a clear or overlaps line.
 6. **Your design.** Summary with edit links, share link, replay, and the full results below.
 
@@ -43,6 +43,7 @@ Most subnet calculators split a range into equal parts and tell you the first an
 | **Size by hosts with growth headroom** | "800 app servers + 50 %" becomes the right prefix, reserved addresses included |
 | **Overlap check with suggestions** | paste every VPC, VNet, office and partner range; the review fails on overlap and proposes free blocks of the same size |
 | **Design review with a score** | RFC 1918, VPC size limits, ALB minimums, zone count, headroom, NAT gateway cost, EKS node capacity, alignment padding |
+| **Routing table** | on AWS, the internet gateway, every NAT gateway and every route table the plan creates, with names, in the order you create them by hand |
 | **Exports that validate** | Terraform with `cidrsubnet()` per subnet and per-zone NAT routing, CloudFormation, Azure CLI / Bicep, gcloud, Markdown, CSV, JSON |
 | **draw.io diagram** | region, VPC, zones and subnets as nested, editable containers - the picture for the design doc without redrawing it |
 | **README badge and embed** | one line of Markdown that opens the exact plan a module creates; an `<iframe>` snippet that shows the live plan in a blog post or wiki |
@@ -66,6 +67,9 @@ Example plans you can open straight away (each example folder below carries its 
 | AWS EKS cluster, /19 node-and-pod subnets | [examples/aws-eks-cluster](examples/aws-eks-cluster/README.md) |
 | AWS inspection hub with firewall and Transit Gateway subnets | [examples/aws-hub-firewall-tgw](examples/aws-hub-firewall-tgw/README.md) |
 | AWS sized by hosts (50 / 800 / 20 per zone, 50 % growth) | [examples/aws-by-hosts](examples/aws-by-hosts/README.md) |
+| AWS three-tier with one Regional NAT gateway | [examples/aws-three-tier-regional-nat](examples/aws-three-tier-regional-nat/README.md) |
+| AWS three-tier without a NAT gateway | [examples/aws-three-tier-no-nat](examples/aws-three-tier-no-nat/README.md) |
+| AWS three-tier with three subnets renamed by hand | [examples/aws-custom-subnet-names](examples/aws-custom-subnet-names/README.md) |
 | Azure three-tier VNet | [examples/azure-three-tier](examples/azure-three-tier/README.md) |
 | Google Cloud three-tier | [examples/gcp-three-tier](examples/gcp-three-tier/README.md) |
 
@@ -132,7 +136,7 @@ Sources and the per-consumer address budget (ALB, NAT, endpoints, EKS pods, RDS)
 | Alignment padding present | warn (info when a future zone is reserved) | three zones round up to four slots; the spare slot per tier is free today |
 | 95 % or more allocated | warn | the next tier or node group means a second CIDR block or a rebuild |
 | Overlap with an existing network | fail | peering and Transit Gateway refuse overlapping ranges; free alternatives are listed |
-| NAT gateway cost | info | zonal: zones × $0.045 per hour, about $99 per month for three, before data. Regional NAT gateway (pick it under Export): the same per active zone, one resource instead of one per zone, no public subnet needed, no private NAT. S3 and DynamoDB gateway endpoints are free |
+| NAT gateway cost | info | zonal: zones × $0.045 per hour, about $99 per month for three, before data. Regional NAT gateway (pick it under Internet access in the tiers step): the same per active zone, one resource instead of one per zone, no public subnet needed, no private NAT. NAT set to None: an info line with what it saves and what private subnets then need. S3 and DynamoDB gateway endpoints are free |
 | Tier named node / pod / eks / k8s | info | nodes per zone at 29 pods each (m5.large, VPC CNI); overlay CNIs on AKS and GKE only consume node addresses |
 | Each tier contiguous | ok | one summary CIDR per tier |
 
@@ -152,7 +156,7 @@ Score = 100 − 25 per fail − 8 per warning.
 
 ## Exports
 
-The Terraform export is the one most people take home. Every subnet is derived with `cidrsubnet()` so a reviewer can verify the maths from the VPC CIDR alone, and with routing on it builds an Internet Gateway, one NAT gateway per zone with per-zone private route tables (or, with NAT set to Regional, one `aws_nat_gateway` with `availability_mode = "regional"` and a single private route table), an isolated route table for database and transit tiers, and a free S3 gateway endpoint:
+The Terraform export is the one most people take home. Every subnet is derived with `cidrsubnet()` so a reviewer can verify the maths from the VPC CIDR alone, and with routing on it builds an Internet Gateway, one NAT gateway per zone with per-zone private route tables (or, with NAT set to Regional, one `aws_nat_gateway` with `availability_mode = "regional"` and a single private route table; with NAT set to None, no NAT gateway and a private route table without a default route), an isolated route table for database and transit tiers, and a free S3 gateway endpoint:
 
 ```hcl
 locals {
@@ -173,6 +177,10 @@ locals {
 All formats, what each contains and the reasoning behind the routing choices: [docs/exports.md](docs/exports.md).
 
 ![Terraform export tab with the routing toggle](docs/img/planner-terraform-export.png)
+
+The Routing card in the review lists the same resources in plain words, with the Name tag each one gets. NAT gateways and their route tables are named by zone letter (`jhooq-vpc-nat-a`, `jhooq-vpc-private-rt-a`), like the subnets. For the three-tier example: [examples/aws-three-tier/routing.md](examples/aws-three-tier/routing.md).
+
+![The Routing card: internet gateway, public route table, three NAT gateways, three private route tables, the isolated route table and the S3 endpoint, each with its name](docs/img/planner-routing-table.png)
 
 ## Verification
 
@@ -202,7 +210,7 @@ $ cd examples/aws-three-tier && terraform init -backend=false && terraform valid
 Success! The configuration is valid.
 ```
 
-The same checks run in GitHub Actions on every push ([ci.yml](.github/workflows/ci.yml)): engine tests, "examples are up to date", `terraform validate` + `fmt -check` for the four AWS scenarios, `bash -n` for the Azure and gcloud scripts, `JSON.parse` for the JSON exports.
+The same checks run in GitHub Actions on every push ([ci.yml](.github/workflows/ci.yml)): engine tests, "examples are up to date", `terraform validate` + `fmt -check` for every AWS scenario, `bash -n` for the Azure and gcloud scripts, `JSON.parse` for the JSON exports.
 
 ## Privacy
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.7.0 - 2026-12-19
+
+The diagram always drew an internet gateway and a NAT gateway on every public subnet, but the only place to change that was a small control in the Export tab, and the route tables behind it were visible only in the generated code.
+
+- **Internet access, in the tiers step.** A line under the tier cards says what the roles add up to (internet gateway for public subnets, how private subnets go out, what it costs per month) and holds the NAT choice, which moved here from the Export tab: one per zone, Regional, or **None**. The diagram follows the choice as you click.
+- **NAT: None.** No NAT gateway and no Elastic IP. Private subnets get one route table with no default route, the diagram marks them "no internet route", and the review says what that saves and what private instances then need (VPC endpoints, a proxy or a Transit Gateway route). Terraform and CloudFormation follow it; the share link stores it as `n:2`.
+- **Routing table in the review.** A new card lists everything the plan creates besides the subnets, in the order you create it by hand: the internet gateway, the public route table with its route and subnets, each NAT gateway with its zone, public subnet and Elastic IP, each private route table, the isolated route table and the S3 gateway endpoint, each with its name. "Copy as Markdown" copies it. The AWS examples carry it as `routing.md`.
+- **Names by zone letter.** NAT gateways and their private route tables are tagged `<name>-nat-a` and `<name>-private-rt-a` (they were `-nat-0` and `-private-rt-0`), matching the subnet names. The Elastic IPs (`<name>-nat-eip-a`) and the S3 endpoint (`<name>-s3-endpoint`) get a Name tag in Terraform; CloudFormation now tags the internet gateway, the NAT gateways, their Elastic IPs and the private route tables with the same names.
+- **Nothing is replaced in a plan you already applied.** Terraform resource addresses and CloudFormation logical IDs are the same as in 1.6.1, so an existing deployment sees tag changes only. Terraform with one NAT per zone gains one local, `zones = ["a", "b", "c"]`.
+- Share links without the new choice are byte-identical to 1.6.1 (`n` stays 0 for one per zone and 1 for Regional).
+- Tests: 30 (three new: NAT None, names by zone letter with unchanged addresses, the routing plan). New example `aws-three-tier-no-nat`, validated in CI with the other AWS examples.
+
 ## 1.6.1 - 2026-12-19
 
 - **Azure and Google Cloud: the table matches the exports.** A tier is one subnet on those clouds, and the `az` and `gcloud` exports always created it under the tier name (`public`). The subnet table, CSV, Markdown, JSON and draw.io said `public-1`. They now say `public` too. AWS and Generic are unchanged.

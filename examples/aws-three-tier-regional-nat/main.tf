@@ -113,6 +113,7 @@ resource "aws_vpc_endpoint" "s3" {
   service_name      = "com.amazonaws.${var.region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat([aws_route_table.isolated.id], [aws_route_table.private.id])
+  tags              = { Name = "${var.name}-s3-endpoint" }
 }
 
 output "vpc_id" { value = aws_vpc.this.id }

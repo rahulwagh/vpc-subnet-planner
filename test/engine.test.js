@@ -348,3 +348,91 @@ test('Azure and Google Cloud name a subnet exactly like its tier, in the table a
     same(e.run().dups, ['public'], 'two tiers with one name are still flagged');
   }
 });
+
+test('NAT none: no NAT gateway or Elastic IP, one private route table without a default route, and the link keeps the choice', () => {
+  const e = fresh({ nat: 'none' });
+  const R = e.run();
+  const tf = e.tfAws(R);
+  assert.doesNotMatch(tf, /aws_nat_gateway|aws_eip|nat_gateway_id/);
+  assert.match(tf, /resource "aws_route_table" "private" \{\n  vpc_id = aws_vpc\.this\.id\n  tags   = \{ Name = "\$\{var\.name\}-private-rt" \}\n\}/);
+  assert.match(tf, /route_table_ids   = concat\(\[aws_route_table\.isolated\.id\], \[aws_route_table\.private\.id\]\)/);
+  assert.match(tf, /version = ">= 5\.0"/);
+  const cfn = e.cfnAws(R);
+  assert.doesNotMatch(cfn, /NatGateway|AWS::EC2::EIP|NatGatewayId/);
+  assert.match(cfn, /PrivateRouteTable:\n    Type: AWS::EC2::RouteTable/);
+  assert.equal((cfn.match(/RouteTableId: !Ref PrivateRouteTable \}/g) || []).length, 3, 'three private subnets are associated');
+  assert.ok(R.review.items.some(i => i.k === 'info' && /No NAT gateway/.test(i.t)));
+  assert.ok(!R.review.items.some(i => /NAT gateway cost/.test(i.t)));
+  const dec = h => JSON.parse(Buffer.from(h, 'base64').toString());
+  assert.equal(dec(e.encState()).n, 2);
+  assert.equal(dec(fresh().encState()).n, 0, 'one per zone stays 0');
+  assert.equal(dec(fresh({ nat: 'regional' }).encState()).n, 1, 'Regional stays 1');
+  assert.match(e.drawio(R), /no NAT gateway, no internet route/);
+});
+
+test('NAT gateways, their Elastic IPs and route tables are named by zone letter, and resource addresses do not change', () => {
+  const e = fresh();
+  const R = e.run();
+  const tf = e.tfAws(R);
+  assert.match(tf, /  azs      = slice\(data\.aws_availability_zones\.available\.names, 0, 3\)\n  zones    = \["a", "b", "c"\] #/);
+  assert.match(tf, /Name = "\$\{var\.name\}-nat-eip-\$\{local\.zones\[tonumber\(each\.key\)\]\}"/);
+  assert.match(tf, /Name = "\$\{var\.name\}-nat-\$\{local\.zones\[tonumber\(each\.key\)\]\}"/);
+  assert.match(tf, /Name = "\$\{var\.name\}-private-rt-\$\{local\.zones\[tonumber\(each\.key\)\]\}"/);
+  assert.match(tf, /Name = "\$\{var\.name\}-s3-endpoint"/);
+  // the addresses of 1.6.1 are kept, so an applied plan only sees tag changes
+  assert.match(tf, /resource "aws_eip" "nat" \{\n  for_each = toset\(\[for k, s in local\.subnets : tostring\(s\.az\) if s\.role == "public"\]\)/);
+  assert.match(tf, /resource "aws_nat_gateway" "this" \{\n  for_each      = aws_eip\.nat/);
+  assert.match(tf, /resource "aws_route_table" "private" \{\n  for_each = aws_nat_gateway\.this/);
+  const cfn = e.cfnAws(R);
+  for (const [z, l] of [[0, 'a'], [1, 'b'], [2, 'c']]) {
+    assert.ok(cfn.includes(`  NatEip${z}:\n    Type: AWS::EC2::EIP\n    Properties: { Domain: vpc, Tags: [{ Key: Name, Value: !Sub "\${Name}-nat-eip-${l}" }] }`));
+    assert.ok(cfn.includes(`  Nat${z}:\n    Type: AWS::EC2::NatGateway`));
+    assert.ok(cfn.includes(`Tags: [{ Key: Name, Value: !Sub "\${Name}-nat-${l}" }] }`));
+    assert.ok(cfn.includes(`  PrivateRouteTable${z}:\n    Type: AWS::EC2::RouteTable\n    Properties: { VpcId: !Ref VPC, Tags: [{ Key: Name, Value: !Sub "\${Name}-private-rt-${l}" }] }`));
+  }
+  assert.match(cfn, /InternetGateway:\n    Type: AWS::EC2::InternetGateway\n    Properties: \{ Tags: \[\{ Key: Name, Value: !Sub "\$\{Name\}-igw" \}\] \}/);
+  // Regional and none do not need the zone letters
+  assert.doesNotMatch(fresh({ nat: 'regional' }).tfAws(fresh({ nat: 'regional' }).run()), /zones    = \[/);
+  const off = fresh({ routing: false });
+  assert.doesNotMatch(off.tfAws(off.run()), /zones    = \[/);
+});
+
+test('the routing plan lists the gateways and route tables in creation order with the names the exports use', () => {
+  const e = fresh({ name: 'jhooq-prod-vpc' });
+  const R = e.run();
+  const rows = e.routingPlan(R);
+  same(rows.map(r => r.name), ['jhooq-prod-vpc-igw', 'jhooq-prod-vpc-public-rt', 'jhooq-prod-vpc-nat-a', 'jhooq-prod-vpc-nat-b', 'jhooq-prod-vpc-nat-c',
+    'jhooq-prod-vpc-private-rt-a', 'jhooq-prod-vpc-private-rt-b', 'jhooq-prod-vpc-private-rt-c', 'jhooq-prod-vpc-isolated-rt', 'jhooq-prod-vpc-s3-endpoint']);
+  const by = n => rows.find(r => r.name === n);
+  same(by('jhooq-prod-vpc-public-rt').subnets, ['public-a', 'public-b', 'public-c']);
+  assert.equal(by('jhooq-prod-vpc-public-rt').route, '0.0.0.0/0 → jhooq-prod-vpc-igw');
+  assert.equal(by('jhooq-prod-vpc-nat-b').subnet, 'public-b');
+  assert.equal(by('jhooq-prod-vpc-nat-b').eip, 'jhooq-prod-vpc-nat-eip-b');
+  same(by('jhooq-prod-vpc-private-rt-c').subnets, ['private-c']);
+  assert.equal(by('jhooq-prod-vpc-private-rt-c').route, '0.0.0.0/0 → jhooq-prod-vpc-nat-c');
+  same(by('jhooq-prod-vpc-isolated-rt').subnets, ['database-a', 'database-b', 'database-c']);
+  assert.equal(by('jhooq-prod-vpc-isolated-rt').route, '');
+  assert.equal(by('jhooq-prod-vpc-s3-endpoint').tables.length, 4);
+  assert.equal(e.routingMd(R).split('\n').length, 12, 'header, separator and ten rows');
+
+  const reg = fresh({ nat: 'regional' });
+  same(reg.routingPlan(reg.run()).map(r => r.name), ['jhooq-vpc-igw', 'jhooq-vpc-public-rt', 'jhooq-vpc-nat-regional', 'jhooq-vpc-private-rt', 'jhooq-vpc-isolated-rt', 'jhooq-vpc-s3-endpoint']);
+  const none = fresh({ nat: 'none' });
+  same(none.routingPlan(none.run()).map(r => r.name), ['jhooq-vpc-igw', 'jhooq-vpc-public-rt', 'jhooq-vpc-private-rt', 'jhooq-vpc-isolated-rt', 'jhooq-vpc-s3-endpoint']);
+
+  // a custom subnet name and a future zone: the table follows the subnets that exist
+  const c = fresh({ futureAz: true });
+  c.S.tiers.find(t => t.n === 'public').x = ['edge-a'];
+  const cr = c.routingPlan(c.run());
+  same(cr.find(r => r.name === 'jhooq-vpc-public-rt').subnets, ['edge-a', 'public-b', 'public-c']);
+  assert.equal(cr.find(r => r.name === 'jhooq-vpc-nat-a').subnet, 'edge-a');
+  assert.equal(cr.filter(r => r.k === 'nat').length, 3, 'no NAT gateway for the reserved zone');
+
+  // nothing to list without routing, without a public tier only the isolated table and the endpoint, and never off AWS
+  const off = fresh({ routing: false });
+  assert.equal(off.routingPlan(off.run()).length, 0);
+  const priv = fresh();
+  priv.S.tiers = priv.S.tiers.filter(t => t.r !== 'public');
+  same(priv.routingPlan(priv.run()).map(r => r.name), ['jhooq-vpc-isolated-rt', 'jhooq-vpc-s3-endpoint']);
+  for (const cloud of ['azure', 'gcp', 'generic']) { const x = fresh({ cloud }); assert.equal(x.routingPlan(x.run()).length, 0); }
+});

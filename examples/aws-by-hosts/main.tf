@@ -19,6 +19,7 @@ data "aws_availability_zones" "available" {
 locals {
   vpc_cidr = "172.16.0.0/16"
   azs      = slice(data.aws_availability_zones.available.names, 0, 2)
+  zones    = ["a", "b"] # zone letters, used in the names of the NAT gateways and their route tables
 
   # name => { cidr, az index, tier, public }
   subnets = {
@@ -72,13 +73,14 @@ resource "aws_route_table_association" "public" {
 resource "aws_eip" "nat" {
   for_each = toset([for k, s in local.subnets : tostring(s.az) if s.role == "public"])
   domain   = "vpc"
+  tags     = { Name = "${var.name}-nat-eip-${local.zones[tonumber(each.key)]}" }
 }
 
 resource "aws_nat_gateway" "this" {
   for_each      = aws_eip.nat
   allocation_id = each.value.id
   subnet_id     = [for k, s in local.subnets : aws_subnet.this[k].id if s.role == "public" && tostring(s.az) == each.key][0]
-  tags          = { Name = "${var.name}-nat-${each.key}" }
+  tags          = { Name = "${var.name}-nat-${local.zones[tonumber(each.key)]}" }
 }
 
 resource "aws_route_table" "private" {
@@ -88,7 +90,7 @@ resource "aws_route_table" "private" {
     cidr_block     = "0.0.0.0/0"
     nat_gateway_id = each.value.id
   }
-  tags = { Name = "${var.name}-private-rt-${each.key}" }
+  tags = { Name = "${var.name}-private-rt-${local.zones[tonumber(each.key)]}" }
 }
 
 resource "aws_route_table_association" "private" {
@@ -115,6 +117,7 @@ resource "aws_vpc_endpoint" "s3" {
   service_name      = "com.amazonaws.${var.region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat([aws_route_table.isolated.id], values(aws_route_table.private)[*].id)
+  tags              = { Name = "${var.name}-s3-endpoint" }
 }
 
 output "vpc_id" { value = aws_vpc.this.id }
