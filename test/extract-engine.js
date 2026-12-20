@@ -9,7 +9,7 @@ module.exports = function load(htmlPath) {
   const end = html.indexOf('let R=null;', start);
   if (start < 8 || end < 0) throw new Error('engine markers not found in ' + htmlPath);
   const src = html.slice(start, end) +
-    '\n;({S,CLOUDS,ROLES,PRESETS,TABS,plan,review,suggestFree,hostsToPrefix,splitFree,parseCidr,cidrStr,ip2n,n2ip,size,overlaps,tfAws,cfnAws,azureCli,gcloud,csv,md,json,drawio,shareUrl,badgeMarkdown,embedCode,encState,routingPlan,routingMd});';
+    '\n;({S,CLOUDS,ROLES,PRESETS,TABS,plan,review,suggestFree,hostsToPrefix,splitFree,parseCidr,cidrStr,ip2n,n2ip,size,overlaps,tfAws,cfnAws,azureCli,gcloud,csv,md,json,drawio,shareUrl,badgeMarkdown,embedCode,encState,routingPlan,routingMd,routeTables,tracePath});';
   const ctx = { document: { getElementById: () => null }, console, btoa: s => Buffer.from(s, 'binary').toString('base64') };
   vm.createContext(ctx);
   const e = vm.runInContext(src, ctx, { filename: 'planner-engine.js' });

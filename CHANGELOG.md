@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8.0 - 2026-12-20
+
+Route tables were in the Routing card and in the exports, but the steps never mentioned them and the diagram did not show which subnet uses which route table or how a request leaves the VPC.
+
+- **Sub-step 4c "Route tables" (AWS).** One card per route table, laid out like the Routes tab of the console: name, Destination and Target rows (the local route, the default route if there is one, the S3 gateway endpoint route) and the subnets that use it. 4b has a link that jumps to it.
+- **The diagram names the route table on every subnet.** Subnet boxes are 74 px high instead of 58 px on AWS with routing on; other clouds and routing off are unchanged.
+- **A traced request.** Click a subnet in 4c: the diagram draws a dashed path with numbered hops (subnet, NAT gateway in its public subnet, internet gateway, internet) and the same hops are written under the cards with the name of every resource. A subnet whose route table has no default route shows where the request is dropped. The trace follows the NAT choice: zonal, Regional or none. It is drawn in step 4 and in the Expert view, not in the embed view.
+- The hint under the tier cards ("Size by prefix or by hosts needed") has the size of the other hints.
+- Engine: `routeTables(R)` and `tracePath(R, from)`, both built on `routingPlan(R)`. Three new tests, 33 in total.
+- No change to the exports or the share links. The draw.io export does not show route tables yet.
+
 ## 1.7.1 - 2026-12-19
 
 The "Internet access" line that 1.7.0 added under the tiers was easy to miss: one small label, three small buttons, and a sentence that explained the result but not the choice.

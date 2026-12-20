@@ -436,3 +436,89 @@ test('the routing plan lists the gateways and route tables in creation order wit
   same(priv.routingPlan(priv.run()).map(r => r.name), ['jhooq-vpc-isolated-rt', 'jhooq-vpc-s3-endpoint']);
   for (const cloud of ['azure', 'gcp', 'generic']) { const x = fresh({ cloud }); assert.equal(x.routingPlan(x.run()).length, 0); }
 });
+
+test('route tables list the local route, the default route and the S3 endpoint route, like the Routes tab of the console', () => {
+  const e = fresh({ name: 'jhooq-prod-vpc' });
+  const T = e.routeTables(e.run());
+  same(T.map(t => t.short), ['public-rt', 'private-rt-a', 'private-rt-b', 'private-rt-c', 'isolated-rt']);
+  same(T.map(t => t.kind), ['public', 'private', 'private', 'private', 'isolated']);
+  const by = n => T.find(t => t.name === 'jhooq-prod-vpc-' + n);
+  same(by('public-rt').routes, [{ dest: '10.0.0.0/16', target: 'local' }, { dest: '0.0.0.0/0', target: 'jhooq-prod-vpc-igw' }]);
+  same(by('private-rt-b').routes, [{ dest: '10.0.0.0/16', target: 'local' }, { dest: '0.0.0.0/0', target: 'jhooq-prod-vpc-nat-b' }, { dest: 'S3 prefix list', target: 'jhooq-prod-vpc-s3-endpoint' }]);
+  same(by('isolated-rt').routes, [{ dest: '10.0.0.0/16', target: 'local' }, { dest: 'S3 prefix list', target: 'jhooq-prod-vpc-s3-endpoint' }]);
+  same(by('private-rt-b').subnets, ['private-b']);
+  // every subnet that exists is in exactly one route table
+  const R = e.run(); const live = R.subnets.filter(s => !s.future).map(s => s.name).sort();
+  same(T.flatMap(t => t.subnets).sort(), live);
+
+  const reg = fresh({ nat: 'regional' });
+  same(reg.routeTables(reg.run()).map(t => t.short), ['public-rt', 'private-rt', 'isolated-rt']);
+  const none = fresh({ nat: 'none' });
+  same(none.routeTables(none.run()).find(t => t.short === 'private-rt').routes, [{ dest: '10.0.0.0/16', target: 'local' }, { dest: 'S3 prefix list', target: 'jhooq-vpc-s3-endpoint' }]);
+  const off = fresh({ routing: false });
+  assert.equal(off.routeTables(off.run()).length, 0);
+  for (const cloud of ['azure', 'gcp', 'generic']) { const x = fresh({ cloud }); assert.equal(x.routeTables(x.run()).length, 0); }
+});
+
+test('a traced request goes subnet, route table, NAT gateway, public route table, internet gateway', () => {
+  const e = fresh();
+  const R = e.run();
+  const t = e.tracePath(R, 'private-b');
+  assert.equal(t.src, 'private-b');
+  assert.equal(t.table, 'jhooq-vpc-private-rt-b');
+  assert.equal(t.via, 'zonal');
+  assert.equal(t.natHost, 'public-b');
+  assert.equal(t.end, 'internet');
+  assert.equal(t.steps.length, 4);
+  assert.match(t.steps[0], /`private-b` uses the route table `jhooq-vpc-private-rt-b`.*`0\.0\.0\.0\/0`.*`jhooq-vpc-nat-b`/);
+  assert.match(t.steps[1], /`jhooq-vpc-nat-b` sits in the public subnet `public-b`.*`jhooq-vpc-nat-eip-b`/);
+  assert.match(t.steps[2], /`public-b` uses the route table `jhooq-vpc-public-rt`.*`jhooq-vpc-igw`/);
+  assert.match(t.steps[3], /internet gateway `jhooq-vpc-igw`/);
+  // without a source, or with a name that no longer exists, the first private subnet is traced; '-' switches the trace off
+  assert.equal(e.tracePath(R, '').src, 'private-a');
+  assert.equal(e.tracePath(R, 'gone').src, 'private-a');
+  assert.equal(e.tracePath(R, '-'), null);
+
+  const pub = e.tracePath(R, 'public-c');
+  assert.equal(pub.via, 'igw');
+  assert.equal(pub.steps.length, 2);
+  assert.equal(pub.end, 'internet');
+});
+
+test('a traced request stops where the route table has no default route, and follows the NAT choice', () => {
+  const e = fresh();
+  const db = e.tracePath(e.run(), 'database-a');
+  assert.equal(db.end, 'stop');
+  assert.equal(db.table, 'jhooq-vpc-isolated-rt');
+  assert.equal(db.steps.length, 1);
+  assert.match(db.steps[0], /no route for `0\.0\.0\.0\/0`.*dropped/);
+  assert.equal(db.notes.length, 1, 'the S3 gateway endpoint is the exception');
+
+  const reg = fresh({ nat: 'regional' });
+  const r = reg.tracePath(reg.run(), 'private-c');
+  assert.equal(r.via, 'regional');
+  assert.equal(r.table, 'jhooq-vpc-private-rt');
+  assert.equal(r.natHost, undefined);
+  assert.equal(r.steps.length, 3);
+  assert.match(r.steps[1], /Regional NAT gateway `jhooq-vpc-nat-regional` needs no public subnet/);
+
+  const none = fresh({ nat: 'none' });
+  const n = none.tracePath(none.run(), 'private-a');
+  assert.equal(n.end, 'stop');
+  assert.equal(n.table, 'jhooq-vpc-private-rt');
+
+  // a custom subnet name is the name in the trace, and the NAT gateway's host follows it
+  const c = fresh();
+  c.S.tiers.find(x => x.n === 'public').x = ['edge-a'];
+  c.S.tiers.find(x => x.n === 'private').x = ['', 'app-b'];
+  const ct = c.tracePath(c.run(), 'app-b');
+  assert.equal(ct.src, 'app-b');
+  assert.equal(ct.natHost, 'public-b');
+  assert.equal(c.tracePath(c.run(), 'private-a').natHost, 'edge-a');
+
+  // nothing to trace without routing or off AWS
+  const off = fresh({ routing: false });
+  assert.equal(off.tracePath(off.run(), ''), null);
+  const az = fresh({ cloud: 'azure' });
+  assert.equal(az.tracePath(az.run(), ''), null);
+});

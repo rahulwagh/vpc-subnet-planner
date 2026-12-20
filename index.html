@@ -316,6 +316,35 @@ body:not(.guided) .clouds b{font-size:.78rem}
 .natopts .c{margin-top:auto;padding-top:3px;font-size:.8rem;font-weight:700;color:var(--ink)}
 .subjump{margin-left:auto;font-size:.82rem;font-weight:600}
 @media (max-width:760px){.natopts{grid-template-columns:1fr}}
+/* 1.8.0: sub-step 4c "Route tables" (cards like the Routes tab of the AWS console), the route table named on every subnet of the diagram, and the path of one request drawn hop by hop */
+.rtcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px}
+.rtc{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.rtc.on{border-color:var(--pink);box-shadow:0 0 0 2px color-mix(in srgb,var(--pink) 25%,transparent)}
+.rtc .rtn{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:.8rem;color:var(--ink);overflow-wrap:anywhere}
+.rtc table{width:100%;border-collapse:collapse;font-size:.76rem}
+.rtc th{text-align:left;font-weight:600;color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.3px;padding:2px 6px 3px 0;border-bottom:1px solid var(--line)}
+.rtc td{padding:4px 6px 4px 0;border-bottom:1px solid var(--line);font-family:"JetBrains Mono",monospace;color:var(--text);overflow-wrap:anywhere}
+.rtc .rts{font-size:.76rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:auto}
+.rchip{border:1px solid var(--line);background:var(--haze);color:var(--ink);border-radius:999px;padding:2px 9px;font:inherit;font-family:"JetBrains Mono",monospace;font-size:.72rem;cursor:pointer}
+.rchip:hover{border-color:var(--pink)}
+.rchip.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.tracebox{border-left:4px solid var(--pink);background:var(--paper);border-radius:0 10px 10px 0;padding:10px 14px;font-size:.84rem;color:var(--text)}
+.tracebox .trh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;color:var(--ink)}
+.tracebox .trh .linkbtn{margin-left:auto;font-size:.78rem}
+.tracebox ol{margin:8px 0 0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:tr}
+.tracebox li{counter-increment:tr;display:grid;grid-template-columns:22px 1fr;gap:8px;line-height:1.45}
+.tracebox li::before{content:counter(tr);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pink);color:#fff;font-size:.7rem;font-weight:700;margin-top:1px}
+.tracebox li.plain::before{content:"";background:none}
+.tracebox code{font-family:"JetBrains Mono",monospace;font-size:.78rem;color:var(--ink);background:var(--haze);padding:1px 5px;border-radius:5px}
+.bp text.rtl{font-size:10px}
+.bp text.rtl tspan{font-family:"JetBrains Mono",monospace;fill:var(--text)}
+.bp .tr{fill:none;stroke:var(--pink);stroke-width:2.2;stroke-dasharray:6 5;stroke-linejoin:round;animation:trmove .9s linear infinite}
+@keyframes trmove{to{stroke-dashoffset:-11}}
+.bp .trn{fill:var(--pink);stroke:var(--paper);stroke-width:1.5}
+.bp text.trt{fill:#fff;font-size:10px;font-weight:700}
+.bp .trstop{fill:none;stroke:var(--pink);stroke-width:2;stroke-dasharray:5 4}
+body.embed .bp .tr{animation:none}
+@media (prefers-reduced-motion:reduce){.bp .tr{animation:none}}
 .linkbtn{border:0;background:none;color:var(--blue);cursor:pointer;padding:0;font:inherit;text-decoration:underline}
 #rt td:first-child,#rt th:first-child{width:1%;color:var(--muted)}
 #rt td.what{white-space:nowrap;font-weight:600;color:var(--ink)}
@@ -443,10 +472,10 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
         <div class="bd stack">
           <div class="subhd" id="sub4a"><span class="subn">4a</span>Tiers and sizes<button type="button" class="linkbtn subjump" data-act="nat">Next: 4b Internet access &darr;</button></div>
           <div class="field"><label>Start from a layout</label><div class="presets" id="presets"></div></div>
-          <div class="field"><label>Tiers <span class="hint">- one subnet per tier per zone</span></label><div id="tiers"></div></div>
-          <div class="hint">Size by <b>prefix</b> or by <b>hosts needed</b> - the planner picks the smallest prefix that fits the hosts plus the cloud's reserved addresses and your growth headroom.</div>
+          <div class="field"><label>Tiers <span class="hint">- one subnet per tier per zone</span></label><div id="tiers"></div>
+            <div class="hint">Size by <b>prefix</b> or by <b>hosts needed</b> - the planner picks the smallest prefix that fits the hosts plus the cloud's reserved addresses and your growth headroom.</div></div>
           <div class="inet" id="inetField">
-            <div class="subhd"><span class="subn">4b</span>Internet access</div>
+            <div class="subhd"><span class="subn">4b</span>Internet access<button type="button" class="linkbtn subjump" data-act="rt">Next: 4c Route tables &darr;</button></div>
             <p class="inetq" id="inetQ">Public subnets get an internet gateway. How should the <b>private subnets</b> reach the internet?</p>
             <div class="natopts" id="natSeg" role="group" aria-label="NAT gateway">
               <button type="button" data-v="zonal" class="on"><span class="t">One NAT gateway per zone</span><span class="d" id="natD0"></span><span class="c" id="natC0"></span></button>
@@ -454,6 +483,12 @@ body.embed .bp .draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
               <button type="button" data-v="none"><span class="t">No NAT gateway</span><span class="d" id="natD2"></span><span class="c" id="natC2"></span></button>
             </div>
             <div class="hint" id="inetHint"></div>
+          </div>
+          <div class="inet" id="rtPanel">
+            <div class="subhd"><span class="subn">4c</span>Route tables</div>
+            <p class="inetq">Every subnet uses one route table to decide where a request goes. Your answers in 4a and 4b give these route tables. <b>Click a subnet</b> to follow its request to the internet in the diagram below.</p>
+            <div class="rtcards" id="rtCards"></div>
+            <div class="tracebox" id="traceBox"></div>
           </div>
           <div class="teach" id="teach2"></div>
           <div class="nav"><button class="btn" data-go="back">← Back</button><button class="btn primary" data-go="next">Next: networks you already have →</button></div>
@@ -913,6 +948,31 @@ function routingPlan(R){
   rows.push({k:'vpce',what:'S3 gateway endpoint',name:`${n}-s3-endpoint`,tables,detail:`Free. Attach it to ${tables.length} route table${tables.length>1?'s':''}: ${tables.join(', ')}.`});
   return rows;
 }
+// 1.8.0: the route tables as the Routes tab of the AWS console shows them (Destination, Target), built from routingPlan
+function routeTables(R){
+  const plan=routingPlan(R);if(!plan.length)return [];const n=netName();const local={dest:cidrStr(R.vpc.base,R.vpc.prefix),target:'local'};const ep=plan.find(r=>r.k==='vpce');
+  return plan.filter(r=>r.k==='rt').map(r=>{const routes=[local];if(r.route){const p=r.route.split(' → ');routes.push({dest:p[0],target:p[1]});}
+    if(ep&&ep.tables.includes(r.name))routes.push({dest:'S3 prefix list',target:ep.name});
+    return{name:r.name,short:r.name.slice(n.length+1),kind:r.what.startsWith('Public')?'public':r.what.startsWith('Private')?'private':'isolated',zone:r.zone||'',routes,subnets:r.subnets};});
+}
+// 1.8.0: the way a request from one subnet takes to the internet, hop by hop. Names in the step texts are wrapped in backticks.
+// from: a subnet name; '' picks the first private subnet; '-' means no trace. end: 'internet' or 'stop'; via: 'igw', 'zonal' or 'regional'.
+function tracePath(R,from){
+  if(from==='-')return null;const tabs=routeTables(R);const all=tabs.flatMap(t=>t.subnets);if(!all.length)return null;
+  const prv=tabs.find(t=>t.kind==='private'&&t.subnets.length);const src=all.includes(from)?from:(prv||tabs.find(t=>t.subnets.length)).subnets[0];
+  const t=tabs.find(x=>x.subnets.includes(src));const def=t.routes.find(r=>r.dest==='0.0.0.0/0');const plan=routingPlan(R);const igw=plan.find(r=>r.k==='igw');const pubT=tabs.find(x=>x.kind==='public');
+  const steps=[];const out={src,table:t.name,key:src+'|'+S.nat,steps,notes:[]};
+  if(!def){steps.push(`\`${src}\` uses the route table \`${t.name}\`. It has no route for \`0.0.0.0/0\`, only \`${t.routes[0].dest}\` to \`local\`, so a request to the internet is dropped. Traffic inside the VPC still works.`);
+    if(t.routes.some(r=>r.dest==='S3 prefix list'))out.notes.push('Amazon S3 is the exception: the gateway endpoint adds its own route to this table.');out.end='stop';return out;}
+  steps.push(`\`${src}\` uses the route table \`${t.name}\`. The request matches \`0.0.0.0/0\`, and the target is \`${def.target}\`.`);
+  if(t.kind==='public'){out.via='igw';steps.push(`The internet gateway \`${igw.name}\` sends the request to the internet. The instance needs a public IP address for this.`);}
+  else{const nat=plan.find(r=>r.k==='nat'&&r.name===def.target);
+    if(nat.subnet){out.via='zonal';out.natHost=nat.subnet;steps.push(`The NAT gateway \`${nat.name}\` sits in the public subnet \`${nat.subnet}\`. It replaces the private source address with its Elastic IP \`${nat.eip}\`.`);
+      steps.push(`\`${nat.subnet}\` uses the route table \`${pubT.name}\`: \`0.0.0.0/0\` goes to \`${igw.name}\`.`);}
+    else{out.via='regional';steps.push(`The Regional NAT gateway \`${nat.name}\` needs no public subnet. It replaces the private source address with an Elastic IP, and its own route table has the route to \`${igw.name}\`.`);}
+    steps.push(`The internet gateway \`${igw.name}\` sends the request to the internet. The answer comes back the same way.`);}
+  out.end='internet';return out;
+}
 // one line of plain text per row: the route, the subnets to associate, the note
 const routingText=r=>[r.k==='rt'?(r.route?`Route ${r.route}.`:'No default route.'):'',r.k==='rt'?(r.subnets.length?`Subnets: ${r.subnets.join(', ')}.`:'No subnets in this plan.'):'',r.detail||''].filter(Boolean).join(' ');
 function routingMd(R){return ['| # | Create | Name | Details |','|---|---|---|---|',...routingPlan(R).map((r,i)=>`| ${i+1} | ${r.what} | \`${r.name}\` | ${routingText(r)} |`)].join('\n');}
@@ -995,7 +1055,7 @@ function render(){
   {const w=S.cloud==='azure'?'VNet':S.cloud==='generic'?'Network':'VPC';$('nameWord').textContent=w;$('vpcName').placeholder=S.cloud==='azure'?'jhooq-vnet':'jhooq-vpc';
    $('nameHint').innerHTML=S.cloud==='aws'?`Shown in the diagram. The exports tag the VPC with it and put it in front of every subnet name, for example <b>${esc(netName())}-${esc((R.subnets[0]||{name:'public-a'}).name)}</b>.`:`Shown in the diagram and used as the ${w==='Network'?'network':w} name in the exports.`;}
   $('netWord').textContent=C.zones?(S.cloud==='aws'?'(VPC)':'(network)'):S.cloud==='azure'?'(VNet address space)':'(address plan - a GCP VPC has no CIDR of its own)';
-  renderPresets();renderTiers();renderKpis();renderMap();renderZones();renderChecks();renderInet();renderRouting();renderTable();renderExport();renderTeach();renderBlueprint();renderStepper();renderSummary();saveHash();
+  renderPresets();renderTiers();renderKpis();renderMap();renderZones();renderChecks();renderInet();renderRt();renderRouting();renderTable();renderExport();renderTeach();renderBlueprint();renderStepper();renderSummary();saveHash();
   if(EMBED)$('embedOpen').href=shareUrl();
 }
 function renderPresets(){
@@ -1022,7 +1082,7 @@ function renderTiers(){
   syncTierNames();
 }
 // a tier-name or subnet-name edit: recompute and redraw everything except the tier editor itself, so the caret stays where it is
-function softRender(){R=plan();renderKpis();renderMap();renderZones();renderChecks();renderRouting();renderTable();renderExport();renderBlueprint();renderPresets();syncTierNames();saveHash();}
+function softRender(){R=plan();renderKpis();renderMap();renderZones();renderChecks();renderRt();renderRouting();renderTable();renderExport();renderBlueprint();renderPresets();syncTierNames();saveHash();}
 // the "Subnet names" line, the placeholders and the duplicate marks of every tier card
 function syncTierNames(){
   const C=CLOUDS[S.cloud];if(!C.zones)return;const slots=S.futureAz?S.az+1:S.az;const aws=S.cloud==='aws'||S.cloud==='generic';
@@ -1096,6 +1156,15 @@ function renderInet(){
   $('inetHint').innerHTML=!S.routing?'Routing is switched off in the Export tab, so the code creates the VPC and the subnets only. <button type="button" class="linkbtn" data-act="routing-on">Switch routing on</button>'
     :!hasPub?'No tier has the role Public, so this plan has no internet gateway and no NAT gateway. Give one tier the role Public to add them.'
     :'Database and isolated subnets never get an internet route. The diagram follows your choice, and the Routing table in the review lists every gateway and route table with its name.';
+}
+// 1.8.0: sub-step 4c - one card per route table, and the hops of the request that is traced in the diagram
+let traceSrc='';
+const tick=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>');
+function renderRt(){
+  const p=$('rtPanel');if(!p)return;const tabs=S.cloud==='aws'?routeTables(R):[];const on=tabs.some(t=>t.subnets.length);p.style.display=on?'':'none';if(!on)return;
+  const tr=tracePath(R,traceSrc);const cur=tr?tr.src:'';
+  $('rtCards').innerHTML=tabs.map(t=>`<div class="rtc${t.subnets.includes(cur)?' on':''}"><div class="rtn">${esc(t.name)}</div><table><tr><th>Destination</th><th>Target</th></tr>${t.routes.map(r=>`<tr><td>${esc(r.dest)}</td><td>${esc(r.target)}</td></tr>`).join('')}</table><div class="rts">${t.subnets.length?'Subnets '+t.subnets.map(x=>`<button type="button" class="rchip${x===cur?' on':''}" data-trace="${esc(x)}">${esc(x)}</button>`).join(''):'No subnets in this plan'}</div></div>`).join('');
+  $('traceBox').innerHTML=tr?`<div class="trh"><span>A request from <b>${esc(tr.src)}</b> to the internet</span><button type="button" class="linkbtn" data-trace="-">Hide the path</button></div><ol>${tr.steps.map(s=>`<li><span>${tick(s)}</span></li>`).join('')}${tr.notes.map(s=>`<li class="plain"><span>${tick(s)}</span></li>`).join('')}</ol>`:'<div class="trh"><span>Click a subnet above to follow its request in the diagram.</span></div>';
 }
 // 1.7.0: the Routing card - the gateways and route tables behind the diagram, with their names, in creation order
 function renderRouting(){
@@ -1175,13 +1244,14 @@ function renderBlueprint(){
   // 1.6.0: each box carries the subnet's own name; a lane widens (200 to 280) so the longest name fits beside the role label
   const bpName=s=>C.zones?s.name:s.tier.n;const roleW=t=>ROLES[t.r].l.length*6.4+12;
   const needW=showSubs&&C.zones?Math.max(0,...R.subnets.map(s=>47+bpName(s).length*7.1+roleW(s.tier))):0;
-  const LW=C.zones?Math.min(280,Math.max(200,Math.ceil(needW))):420,LG=12,PAD=20,ROWH=58,ROWG=8;const TOP=hasPub?96:40;
+  const LW=C.zones?Math.min(280,Math.max(200,Math.ceil(needW))):420,LG=12,PAD=20,ROWH=(S.cloud==='aws'&&S.routing&&showSubs)?74:58,ROWG=8;const TOP=hasPub?96:40;
+  const showRt=ROWH===74;const rtBy={};if(showRt)routeTables(R).forEach(x=>x.subnets.forEach(k=>rtBy[k]=x.short));const pos={};
   const bpFit=s=>{const nm=bpName(s);const max=Math.max(8,Math.floor((LW-16-24-roleW(s.tier)-6)/7.1));if(nm.length<=max)return nm;const tail=Math.min(6,Math.floor(max/3));return nm.slice(0,max-tail-1)+'…'+nm.slice(-tail);};
   const rows=showSubs?tiers.length:1;const laneTop=42;const laneH=rows*(ROWH+ROWG)+16;const freeH=showSubs&&R.free.length?34:0;
   const vpcW=Math.max(PAD*2+lanes*LW+(lanes-1)*LG,480);const vpcH=laneTop+laneH+freeH+12;
   const EXW=showExt?240:0;const X0=30,Y0=TOP;const W=X0+vpcW+(EXW?EXW+70:0)+30;const H=Y0+vpcH+36;
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.maxWidth=Math.round(W*1.45)+'px';
-  const keys=new Set();let out=['<defs><pattern id="bphatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--haze)"/><rect width="3" height="8" fill="var(--line)"/></pattern></defs>'];
+  const keys=new Set();let out=['<defs><pattern id="bphatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--haze)"/><rect width="3" height="8" fill="var(--line)"/></pattern><marker id="trarrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--pink)"/></marker></defs>'];
   let seq=0;const add=(key,html,delay,extra='')=>{keys.add(key);const isNew=!bpShown.has(key);if(isNew)seq++;out.push(isNew?`<g class="enter ${extra}" style="animation-delay:${delay}ms">${html}</g>`:`<g class="${extra}">${html}</g>`);return isNew;};
   // region frame
   const lg=LOGOS[S.cloud];const lgH=S.cloud==='gcp'?14:18;const lgW=Math.round(lg.w/lg.h*lgH);const dark=document.documentElement.dataset.theme==='dark';
@@ -1189,7 +1259,7 @@ function renderBlueprint(){
   if(!hasVpc){add('empty',`<text class="empty" x="${X0+vpcW/2}" y="${Y0+vpcH/2}" text-anchor="middle">${st<2?'Pick a cloud, then press Next - the network will appear here as you build it.':'Type a valid network address and the VPC will be drawn here.'}</text>`,100);}
   else{
     const v=R.vpc;const vNm=cleanName(S.name);const vLabel=S.cloud==='aws'?'VPC':S.cloud==='azure'?'VNet':S.cloud==='gcp'?'VPC (custom mode)':'Network';
-    const newV=add('vpc',`<rect class="vpc" x="${X0}" y="${Y0}" width="${vpcW}" height="${vpcH}" rx="12" pathLength="100"/><text class="t" x="${X0+16}" y="${Y0+24}" style="font-size:14px">${vLabel} ${vNm?`<tspan style="font-weight:700">${esc(vNm.length>30?vNm.slice(0,29)+'…':vNm)}</tspan> `:''}<tspan class="m" style="font-size:13px">${cidrStr(v.base,v.prefix)}</tspan></text><text class="s" x="${X0+vpcW-16}" y="${Y0+24}" text-anchor="end">${fmt(size(v.prefix))} addresses${vNm&&vpcW<640?'':` · ${n2ip(v.base)} - ${n2ip(v.base+size(v.prefix)-1)}`}</text>`,80);
+    const newV=add('vpc',`<rect class="vpc" x="${X0}" y="${Y0}" width="${vpcW}" height="${vpcH}" rx="12" pathLength="100"/><text class="t" x="${X0+16}" y="${Y0+24}" style="font-size:14px">${vLabel} ${vNm?`<tspan style="font-weight:700">${esc(vNm.length>30?vNm.slice(0,29)+'…':vNm)}</tspan> `:''}<tspan class="m" style="font-size:13px">${cidrStr(v.base,v.prefix)}</tspan></text>${showRt&&hasPub?(()=>{const ax=X0+vpcW-150-(S.nat==='regional'?200:70);const tx=fmt(size(v.prefix))+' addresses';const tEnd=X0+16+(vLabel.length+1)*8.4+(vNm?(Math.min(vNm.length,30)+1)*8.8:0)+cidrStr(v.base,v.prefix).length*8;return ax-tx.length*5.6>tEnd+14?`<text class="s" x="${ax}" y="${Y0+24}" text-anchor="end">${tx}</text>`:'';})():`<text class="s" x="${X0+vpcW-16}" y="${Y0+24}" text-anchor="end">${fmt(size(v.prefix))} addresses${vNm&&vpcW<640?'':` · ${n2ip(v.base)} - ${n2ip(v.base+size(v.prefix)-1)}`}</text>`}`,80);
     if(newV)out[out.length-1]=out[out.length-1].replace('class="vpc"','class="vpc draw"');
     if(hasPub){const igx=X0+vpcW-150;add('igw',`<ellipse cx="${igx}" cy="${Y0-66}" rx="54" ry="18" class="badge"/><text class="t" x="${igx}" y="${Y0-62}" text-anchor="middle">Internet</text><line x1="${igx}" y1="${Y0-48}" x2="${igx}" y2="${Y0-12}" stroke="var(--muted)" stroke-width="1.5"/><rect class="badge" x="${igx-58}" y="${Y0-12}" width="116" height="24" rx="12" style="stroke:var(--blue)"/><text class="t" x="${igx}" y="${Y0+4}" text-anchor="middle" style="font-size:11px">${S.cloud==='aws'||S.cloud==='generic'?'Internet Gateway':'Public endpoint'}</text>${S.cloud==='aws'&&S.routing&&S.nat==='regional'?`<rect class="badge" x="${igx-190}" y="${Y0-12}" width="120" height="24" rx="12" style="stroke:var(--amber)"/><text class="t" x="${igx-130}" y="${Y0+4}" text-anchor="middle" style="font-size:11px;fill:var(--amber);font-weight:700">Regional NAT</text><text class="s" x="${igx-130}" y="${Y0+26}" text-anchor="middle" style="font-size:10px">active in every zone</text>`:''}`,1800);}
     if(!showLanes){add('hintlanes',`<text class="s" x="${X0+vpcW/2}" y="${Y0+laneTop+laneH/2}" text-anchor="middle" style="font-size:12px">${C.zones?'Next: choose how many zones - each one becomes a column here.':'Next: add the tiers - each one becomes a subnet here.'}</text>`,900);}
@@ -1197,10 +1267,20 @@ function renderBlueprint(){
       add(`lane:${z}`,`<rect class="lane${fut?' future':''}" x="${lx}" y="${Y0+laneTop}" width="${LW}" height="${laneH}" rx="8"/><text class="l" x="${lx+10}" y="${Y0+laneTop+16}">${C.zones?(fut?'future zone':`${C.zoneWord} ${zoneName(z)}`):(S.cloud==='azure'?'spans all zones':'regional subnets')}</text>`,700+z*160);
       if(!showSubs)add(`lanehint:${z}`,`<text class="s" x="${lx+LW/2}" y="${Y0+laneTop+laneH/2+8}" text-anchor="middle">${z===0?'tiers go here':''}</text>`,1300);
       if(showSubs)tiers.forEach((t,i)=>{const s=R.subnets.find(x=>x.tier.i===t.i&&x.z===z);if(!s)return;const sx=lx+8,sy=Y0+laneTop+26+i*(ROWH+ROWG),sw=LW-16;const d=1500+i*220+z*110;
-        const by=sy+ROWH-21;const badge=fut?'':(S.cloud==='aws'||S.cloud==='generic')&&t.r==='public'&&S.routing&&natMode()==='zonal'?`<rect class="badge" x="${sx+sw-44}" y="${by}" width="36" height="16" rx="8" style="stroke:var(--amber)"/><text class="s" x="${sx+sw-26}" y="${by+11.5}" text-anchor="middle" style="fill:var(--amber);font-weight:700">NAT</text>`:(t.r==='data'||t.r==='isolated')?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="fill:var(--green);font-weight:600">no internet route</text>`:t.r==='transit'?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="font-weight:600">TGW attach</text>`:(S.cloud==='aws'&&t.r==='private'&&S.routing&&S.nat==='none'&&hasPub)?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="font-weight:600">no internet route</text>`:'';
+        const by=sy+37;pos[s.name]={x:sx,y:sy,w:sw,lx};const badge=fut?'':(S.cloud==='aws'||S.cloud==='generic')&&t.r==='public'&&S.routing&&natMode()==='zonal'?`<rect class="badge" x="${sx+sw-44}" y="${by}" width="36" height="16" rx="8" style="stroke:var(--amber)"/><text class="s" x="${sx+sw-26}" y="${by+11.5}" text-anchor="middle" style="fill:var(--amber);font-weight:700">NAT</text>`:(t.r==='data'||t.r==='isolated')?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="fill:var(--green);font-weight:600">no internet route</text>`:t.r==='transit'?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="font-weight:600">TGW attach</text>`:(S.cloud==='aws'&&t.r==='private'&&S.routing&&S.nat==='none'&&hasPub)?`<text class="s" x="${sx+sw-10}" y="${by+11.5}" text-anchor="end" style="font-weight:600">no internet route</text>`:'';
         const label=`${s.name} · ${s.cidr}\n${s.first} - ${s.last}\n${fmt(s.usable)} usable · ${s.reserved.length} reserved${s.future?'\n(reserved for a future zone)':''}`;
-        const isNew=add(`sn:${t.n}:${z}`,`<rect class="sn" data-b="${s.base}" data-tip="${esc(label)}" x="${sx}" y="${sy}" width="${sw}" height="${ROWH}" rx="8" fill="${t.color}" fill-opacity=".13" stroke="${t.color}"/><rect x="${sx}" y="${sy+10}" width="4" height="${ROWH-20}" rx="2" fill="${t.color}"/><text class="t" x="${sx+14}" y="${sy+20}">${esc(bpFit(s))}</text><text class="s" x="${sx+sw-10}" y="${sy+19}" text-anchor="end" style="font-weight:700;letter-spacing:.4px">${ROLES[t.r].l.toUpperCase()}</text>${badge}<g class="${bpShown.has(`sn:${t.n}:${z}`)?'':'fade'}" style="animation-delay:${d+380}ms"><text class="m" x="${sx+14}" y="${sy+38}">${s.cidr}</text><text class="s" x="${sx+14}" y="${sy+51}">${fmt(s.usable)} usable${s.future?' · reserved':''}</text></g>`,d,fut?'future':'');});
+        const isNew=add(`sn:${t.n}:${z}`,`<rect class="sn" data-b="${s.base}" data-tip="${esc(label)}" x="${sx}" y="${sy}" width="${sw}" height="${ROWH}" rx="8" fill="${t.color}" fill-opacity=".13" stroke="${t.color}"/><rect x="${sx}" y="${sy+10}" width="4" height="${ROWH-20}" rx="2" fill="${t.color}"/><text class="t" x="${sx+14}" y="${sy+20}">${esc(bpFit(s))}</text><text class="s" x="${sx+sw-10}" y="${sy+19}" text-anchor="end" style="font-weight:700;letter-spacing:.4px">${ROLES[t.r].l.toUpperCase()}</text>${badge}<g class="${bpShown.has(`sn:${t.n}:${z}`)?'':'fade'}" style="animation-delay:${d+380}ms"><text class="m" x="${sx+14}" y="${sy+38}">${s.cidr}</text><text class="s" x="${sx+14}" y="${sy+51}">${fmt(s.usable)} usable${s.future?' · reserved':''}</text>${showRt&&rtBy[s.name]?`<text class="s rtl" x="${sx+14}" y="${sy+66}">route table <tspan>${esc(rtBy[s.name])}</tspan></text>`:''}</g>`,d,fut?'future':'');});
     }
+    // 1.8.0: the traced request - a dashed path from the chosen subnet through its route table's target, with one number per hop
+    if(showRt&&!EMBED&&(!guided||S.step===4)){const tr=tracePath(R,traceSrc);const P=tr&&pos[tr.src];if(P){const igx=X0+vpcW-150,cy=Y0+35;const gx=p=>p.lx+LW+LG/2;
+      const dot=(k,x,y)=>`<circle class="trn" cx="${x}" cy="${y}" r="8"/><text class="trt" x="${x}" y="${y+3.5}" text-anchor="middle">${k}</text>`;const pth=d=>`<path class="tr" marker-end="url(#trarrow)" d="${d}"/>`;let h='';
+      if(tr.end==='stop'){h=`<rect class="trstop" x="${P.x-3}" y="${P.y-3}" width="${P.w+6}" height="${ROWH+6}" rx="10"/>`+dot(1,P.x+P.w,P.y+ROWH/2);}
+      else{const up=pth(`M${igx} ${Y0-12} V${Y0-46}`);
+        if(tr.via==='zonal'&&pos[tr.natHost]){const N=pos[tr.natHost];const a=gx(P)-3,b=gx(N)+3;
+          h=pth(`M${P.x+P.w} ${P.y+ROWH/2} H${a} V${N.y+45} H${N.x+N.w-2}`)+pth(`M${N.x+N.w} ${N.y+14} H${b} V${cy} H${igx} V${Y0+14}`)+up+dot(1,P.x+P.w,P.y+ROWH/2)+dot(2,N.x+N.w-56,N.y+45)+dot(3,N.x+N.w,N.y+14)+dot(4,igx+70,Y0);}
+        else if(tr.via==='regional'){h=pth(`M${P.x+P.w} ${P.y+ROWH/2} H${gx(P)} V${cy} H${igx-186} V${Y0+14}`)+pth(`M${igx-70} ${Y0} H${igx-59}`)+up+dot(1,P.x+P.w,P.y+ROWH/2)+dot(2,igx-202,Y0)+dot(3,igx+70,Y0);}
+        else{h=pth(`M${P.x+P.w} ${P.y+14} H${gx(P)+3} V${cy} H${igx} V${Y0+14}`)+up+dot(1,P.x+P.w,P.y+14)+dot(2,igx+70,Y0);}}
+      const fresh=[...keys].some(k=>k.startsWith('sn:')&&!bpShown.has(k));add('trace:'+tr.key,h,fresh?2900:0);}}
     if(freeH){const fy=Y0+laneTop+laneH+6;const list=R.free.map(f=>cidrStr(f.base,f.prefix));add('free',`<rect class="free" x="${X0+PAD}" y="${fy}" width="${vpcW-PAD*2}" height="26" rx="6"/><text class="s" x="${X0+PAD+10}" y="${fy+17}">free for later: ${list.slice(0,4).join(', ')}${list.length>4?` +${list.length-4} more`:''} · ${Math.round((R.total-R.used)/R.total*100)}% of the network</text>`,2600);}
     if(showExt){const ex=R.existing.slice(0,6);const bx=X0+vpcW+70;ex.forEach((e,i)=>{const by=Y0+8+i*54;const hit=!!e.hit;const bad=!!e.bad;
       add(`ex:${e.raw}`,`<path class="link${hit?' hit':''}" d="M${X0+vpcW} ${Y0+vpcH/2} C ${X0+vpcW+35} ${Y0+vpcH/2}, ${bx-35} ${by+22}, ${bx} ${by+22}"/><rect class="ext${hit?' hit':''}" x="${bx}" y="${by}" width="${EXW}" height="44" rx="8"/><text class="t" x="${bx+12}" y="${by+18}" style="font-size:11.5px">${esc(e.label||(bad?'cannot parse':'existing network'))}</text><text class="m" x="${bx+12}" y="${by+35}">${esc(e.raw)}</text><text class="s" x="${bx+EXW-10}" y="${by+35}" text-anchor="end" style="fill:${hit?'var(--red)':bad?'var(--amber)':'var(--green)'};font-weight:700">${bad?'?':hit?'OVERLAPS':'clear'}</text>`,2300+i*150);});
@@ -1267,8 +1347,10 @@ function init(){
   $('copyCode').onclick=()=>navigator.clipboard.writeText($('code').textContent).then(()=>toast('Copied'));
   $('dlCode').onclick=()=>{const t=TABS[S.tab];const name=`vpc-plan-${S.addr.replace(/\./g,'-')}-${S.pfx}.${S.tab==='terraform'&&S.cloud!=='aws'?'sh':t.ext}`;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('code').textContent],{type:'text/plain'}));a.download=name;a.click();toast('Downloaded '+name);};
   $('copyRt').onclick=()=>navigator.clipboard.writeText(routingMd(R)).then(()=>toast('Routing table copied'));
+  document.addEventListener('click',e=>{const c=e.target.closest?e.target.closest('[data-trace]'):null;if(!c)return;traceSrc=c.dataset.trace;renderRt();renderBlueprint();track('planner_click','trace');});
   document.addEventListener('click',e=>{const b=e.target.closest?e.target.closest('.linkbtn[data-act]'):null;if(!b)return;
     if(b.dataset.act==='routing-on'){S.routing=true;$('routing').checked=true;render();}
+    else if(b.dataset.act==='rt'){const f=$('rtPanel');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});}
     else if(b.dataset.act==='nat'){if(S.view==='guided')setStep(4,-1);const f=$('inetField');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});}});
   $('copyTable').onclick=()=>navigator.clipboard.writeText(md(R)).then(()=>toast('Markdown table copied'));
   $('shareBtn').onclick=()=>{saveHash();navigator.clipboard.writeText(location.href).then(()=>toast('Link copied - it reproduces this exact plan'));};

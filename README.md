@@ -11,7 +11,7 @@
 - **Read the story behind it:** https://jhooq.com/vpc-subnet-planner-free-tool-aws-azure-gcp/
 - **One file, no build:** [`index.html`](index.html) is the entire tool. Clone and open it, or `node scripts/serve.js`.
 
-![VPC Subnet Planner - the tiers step with the blueprint assembling a three-tier AWS plan underneath](docs/img/planner-hero-light.png)
+![VPC Subnet Planner - the blueprint of a three-tier AWS plan with the route table on every subnet and a request traced from private-a to the internet](docs/img/planner-hero-light.png)
 
 ## How it feels
 
@@ -20,7 +20,7 @@ The planner asks one question at a time and draws the network underneath as you 
 1. **Where are you building?** AWS, Azure, Google Cloud or a data centre (official logos, one line on what each one means for subnets).
 2. **Which address space?** Type a CIDR or pick a common one. The VPC box draws itself with its range.
 3. **How many zones?** Each zone becomes a column. Skipped on Azure and Google Cloud, where subnets are not zonal.
-4. **What goes inside?** Pick a layout, edit the tiers. Subnets drop into each zone column one by one, named first (`public-a`, `public-b`, `public-c`), CIDR and usable count a moment later, with NAT and "no internet route" badges. Under the tiers, sub-step 4b "Internet access" asks how the private subnets should reach the internet and shows three cards with the monthly cost on each: one NAT gateway per zone, one Regional NAT gateway, or none. "Rename one" under a tier gives a single subnet a name of your own; it is used in the diagram, the table and every export.
+4. **What goes inside?** Pick a layout, edit the tiers. Subnets drop into each zone column one by one, named first (`public-a`, `public-b`, `public-c`), CIDR and usable count a moment later, with NAT and "no internet route" badges. Under the tiers, sub-step 4b "Internet access" asks how the private subnets should reach the internet and shows three cards with the monthly cost on each: one NAT gateway per zone, one Regional NAT gateway, or none. Sub-step 4c "Route tables" shows one card per route table with its destination and target rows, like the Routes tab of the AWS console; the diagram names the route table on every subnet, and a click on a subnet traces its request to the internet hop by hop. "Rename one" under a tier gives a single subnet a name of your own; it is used in the diagram, the table and every export.
 5. **What must it not collide with?** Paste existing networks; each one appears beside the VPC with a clear or overlaps line.
 6. **Your design.** Summary with edit links, share link, replay, and the full results below.
 
