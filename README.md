@@ -77,9 +77,9 @@ Example plans you can open straight away (each example folder below carries its 
 
 A plan nobody else can see is not much of a plan, so the review step has three ways to take it out of the tool. In all three the plan travels inside the file or the link; nothing is stored on a server.
 
-**draw.io diagram.** "draw.io diagram" downloads a `.drawio` file; "Open in draw.io" opens the same diagram in [app.diagrams.net](https://app.diagrams.net/) directly. Region, VPC (or VNet), zones and subnets are real nested containers, so moving the VPC moves everything in it, and each subnet carries its CIDR, usable count, route type and (as a tooltip) its reserved addresses. Existing networks sit beside the VPC with a `clear` or `OVERLAPS` connector. A line under the diagram links back to the plan.
+**draw.io diagram.** "draw.io diagram" downloads a `.drawio` file; "Open in draw.io" opens the same diagram in [app.diagrams.net](https://app.diagrams.net/) directly. Region, VPC (or VNet), zones and subnets are real nested containers, so moving the VPC moves everything in it, and each subnet carries its CIDR, usable count, route type and (as a tooltip) its reserved addresses. On AWS every subnet also names its route table, and one card per route table under the region lists its routes (destination → target) and its subnets. Existing networks sit beside the VPC with a `clear` or `OVERLAPS` connector. A line under the diagram links back to the plan.
 
-![The exported AWS plan opened in draw.io: region, VPC 10.0.0.0/16, three zones and a reserved fourth, nine subnets, two existing networks](docs/img/planner-drawio-export.png)
+![The exported AWS plan opened in draw.io: region, VPC jhooq-prod-vpc 10.0.0.0/16, three zones and a reserved fourth, nine subnets that each name their route table, two existing networks, and five route table cards under the region](docs/img/planner-drawio-export.png)
 
 **README badge.** "Copy README badge" gives one line of Markdown for the README of the Terraform module (or the wiki page) that builds the network:
 

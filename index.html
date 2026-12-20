@@ -987,16 +987,19 @@ function badgeMarkdown(){return `[![Open in VPC Subnet Planner](${TOOL_URL}badge
 function embedCode(R){const h=Math.min(900,Math.max(420,300+R.tiers.length*70+R.subnets.length*34));
   return `<iframe src="${TOOL_URL}?embed=1#${encState({s:6})}" title="${xa(planTitle(R))} subnet plan" width="100%" height="${h}" loading="lazy" style="border:1px solid #d9dee8;border-radius:12px"></iframe>\n<p><a href="${shareUrl()}">Open this plan in the VPC Subnet Planner on jhooq.com</a></p>`;}
 // draw.io (diagrams.net) file: region > VPC > zone > subnet as real containers, so the diagram stays editable there
+// 1.8.1: on AWS with routing on, every subnet names its route table and one card per route table sits under the region (from routeTables)
 function drawio(R){
   if(!R.vpc||!R.subnets.length)return '<!-- add at least one tier to get a diagram -->';
   const C=R.cloud,aws=S.cloud==='aws',v=R.vpc,tiers=R.tiers,lanes=C.zones?R.slots:1;
-  const LW=C.zones?230:460,LG=20,PAD=30,ROWH=78,ROWG=12,HEAD=36,LTOP=50;
+  const RT=routeTables(R),rtOf={};RT.forEach(t=>t.subnets.forEach(n=>rtOf[n]=t));
+  const LW=C.zones?230:460,LG=20,PAD=30,ROWH=RT.length?94:78,ROWG=12,HEAD=36,LTOP=50;
   const hasPub=tiers.some(t=>t.r==='public');
   const laneH=HEAD+tiers.length*(ROWH+ROWG)+4,freeH=R.free.length?44:0;
   const vpcW=PAD*2+lanes*LW+(lanes-1)*LG,vpcH=LTOP+laneH+freeH+PAD;
   const RX=40,RY=hasPub?170:70,regW=vpcW+60,regH=vpcH+80;
   const ex=R.existing.slice(0,8),EXW=260,exX=RX+regW+120;
-  const W=RX+regW+(ex.length?120+EXW:0)+40,H=RY+regH+90;
+  const rtLen=Math.max(0,...RT.map(t=>Math.max(t.name.length+2,...t.routes.map(r=>r.dest.length+r.target.length+3)))),RTW=Math.min(440,Math.max(250,Math.ceil(rtLen*6.8)+28)),RTH=112,RTG=16,rtCols=Math.max(1,Math.floor((regW+RTG)/(RTW+RTG))),rtRows=Math.ceil(RT.length/rtCols),rtH=RT.length?40+rtRows*(RTH+RTG):0;
+  const W=RX+Math.max(regW,rtCols*(RTW+RTG)-RTG)+(ex.length?120+EXW:0)+40,H=RY+regH+rtH+90;
   const pts='points=[[0,0],[0.25,0],[0.5,0],[0.75,0],[1,0],[1,0.25],[1,0.5],[1,0.75],[1,1],[0.75,1],[0.5,1],[0.25,1],[0,1],[0,0.75],[0,0.5],[0,0.25]];';
   const grp=pts+'outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;verticalAlign=top;align=left;spacingLeft=30;';
   const box='rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;pointerEvents=0;collapsible=0;recursiveResize=0;fillColor=none;verticalAlign=top;align=left;spacingLeft=12;spacingTop=4;fontSize=12;';
@@ -1011,7 +1014,9 @@ function drawio(R){
     pill:'rounded=1;arcSize=50;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;strokeColor=#3f6fd8;',
     ext:hit=>`rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=left;spacingLeft=10;fontSize=12;strokeColor=${hit?'#d92d20':'#9aa3b8'};${hit?'fillColor=#d92d20;fillOpacity=10;':''}`,
     edge:(col,dash)=>`edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;strokeColor=${col};fontColor=${col};fontStyle=1;fontSize=11;${dash?'dashed=1;':''}`,
-    link:'endArrow=none;html=1;strokeColor=#6b7280;'
+    link:'endArrow=none;html=1;strokeColor=#6b7280;',
+    rt:k=>`rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=12;spacingRight=8;spacingTop=6;fontSize=12;fillColor=#ffffff;strokeColor=${k==='public'?'#3f6fd8':k==='private'?'#7c4ddb':'#1d9a6c'};strokeWidth=1.5;`,
+    rtTitle:'text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#1f2937;'
   };
   const out=[];const geo=(x,y,w,h)=>`<mxGeometry x="${x}" y="${y}" width="${w}" height="${h}" as="geometry"/>`;
   const V=(id,label,style,parent,x,y,w,h,tip,link)=>out.push((tip||link)
@@ -1027,15 +1032,18 @@ function drawio(R){
     V(lid,C.zones?(fut?'future zone (reserved)':`${hx(C.zoneWord)} ${zoneName(z)}`):(S.cloud==='azure'?'one subnet per tier':'regional subnets'),fut?ST.laneFut:ST.lane,'vpc',PAD+z*(LW+LG),LTOP,LW,laneH);
     tiers.forEach((t,i)=>{const s=R.subnets.find(x=>x.tier.i===t.i&&x.z===z);if(!s)return;const hex=TCOLHEX[t.i%TCOLHEX.length];
       const route=s.future?'reserved for a future zone':(aws||S.cloud==='generic')&&t.r==='public'&&S.routing?(natMode()==='zonal'?'internet gateway route · NAT gateway':'internet gateway route'):t.r==='public'?'public':(t.r==='data'||t.r==='isolated')?'no internet route':t.r==='transit'?'Transit Gateway attachments':(aws&&S.routing?(S.nat==='regional'?'egress through the Regional NAT gateway':S.nat==='none'?'no NAT gateway, no internet route':'egress through the zone NAT gateway'):'private');
-      const label=`<b>${hx(s.name)}</b> &#160;<font color="${hex}" style="font-size:10px"><b>${ROLES[t.r].l.toUpperCase()}</b></font><br><font face="Courier New">${s.cidr}</font><br><font style="font-size:11px" color="#6b7280">${fmt(s.usable)} usable · ${hx(route)}</font>`;
-      const tip=`${s.name} ${s.cidr}\n${s.first} - ${s.last}\n${fmt(s.total)} addresses, ${fmt(s.usable)} usable\nReserved by ${C.name}: ${s.reserved.map(r=>n2ip(r[0])+' '+r[1]).join('; ')}`;
+      const label=`<b>${hx(s.name)}</b> &#160;<font color="${hex}" style="font-size:10px"><b>${ROLES[t.r].l.toUpperCase()}</b></font><br><font face="Courier New">${s.cidr}</font><br><font style="font-size:11px" color="#6b7280">${fmt(s.usable)} usable · ${hx(route)}</font>${rtOf[s.name]?`<br><font style="font-size:11px" color="#6b7280">route table <font face="Courier New" color="#1f2937">${hx(rtOf[s.name].short)}</font></font>`:''}`;
+      const tip=`${s.name} ${s.cidr}\n${s.first} - ${s.last}\n${fmt(s.total)} addresses, ${fmt(s.usable)} usable\nReserved by ${C.name}: ${s.reserved.map(r=>n2ip(r[0])+' '+r[1]).join('; ')}${rtOf[s.name]?'\nRoute table: '+rtOf[s.name].name:''}`;
       V(`sn-${t.i}-${z}`,label,ST.sub(hex,s.future),lid,10,HEAD+i*(ROWH+ROWG),LW-20,ROWH,tip);});}
   if(freeH){const list=R.free.map(f=>cidrStr(f.base,f.prefix));
     V('free',`<b>Free for later:</b> ${list.slice(0,6).join(', ')}${list.length>6?` +${list.length-6} more`:''} (${Math.round((R.total-R.used)/R.total*100)}% of the network)`,ST.note,'vpc',PAD,LTOP+laneH+8,vpcW-PAD*2,30);}
   ex.forEach((e,i)=>{const id='ext-'+i;const hit=!!e.hit;
     V(id,`<b>${hx(e.label||(e.bad?'cannot parse':'existing network'))}</b><br><font face="Courier New">${hx(e.raw)}</font>`,ST.ext(hit),'1',exX,RY+50+i*70,EXW,50);
     if(!e.bad)E('e-ext-'+i,hit?'OVERLAPS':'clear',ST.edge(hit?'#d92d20':'#1d9a6c',!hit)+`exitX=1;exitY=${Math.min(.98,(i*70+25)/vpcH).toFixed(4)};entryX=0;entryY=0.5;`,'vpc',id);});
-  V('credit',`${hx(planTitle(R))} · ${R.subnets.filter(s=>!s.future).length} subnets · planned with the VPC Subnet Planner on jhooq.com (click to reopen and edit this plan)`,ST.note,'1',RX,RY+regH+20,Math.max(regW,560),30,'',shareUrl());
+  if(RT.length){V('rt-title','Route tables - every subnet uses one; the routes are listed as destination → target',ST.rtTitle,'1',RX,RY+regH+14,Math.max(regW,560),24);
+    RT.forEach((t,i)=>{const lab=`<b><font face="Courier New">${hx(t.name)}</font></b><br><font style="font-size:10px" color="#6b7280">DESTINATION → TARGET</font><br>`+t.routes.map(r=>`<font face="Courier New" style="font-size:11px">${hx(r.dest)} → ${hx(r.target)}</font>`).join('<br>')+`<br><font style="font-size:11px" color="#6b7280">Subnets: ${hx(t.subnets.join(', '))}</font>`;
+      V('rt-'+i,lab,ST.rt(t.kind),'1',RX+(i%rtCols)*(RTW+RTG),RY+regH+44+Math.floor(i/rtCols)*(RTH+RTG),RTW,RTH,`${t.name}\n`+t.routes.map(r=>r.dest+' -> '+r.target).join('\n')+'\nSubnets: '+t.subnets.join(', '));});}
+  V('credit',`${hx(planTitle(R))} · ${R.subnets.filter(s=>!s.future).length} subnets · planned with the VPC Subnet Planner on jhooq.com (click to reopen and edit this plan)`,ST.note,'1',RX,RY+regH+rtH+20,Math.max(regW,560),30,'',shareUrl());
   return `<mxfile host="jhooq.com" agent="jhooq.com VPC Subnet Planner" type="device">\n <diagram id="vpc-subnet-plan" name="${xa(planTitle(R))}">\n  <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="${Math.max(W,850)}" pageHeight="${Math.max(H,600)}" math="0" shadow="0">\n   <root>\n    <mxCell id="0"/>\n    <mxCell id="1" parent="0"/>\n    ${out.join('\n    ')}\n   </root>\n  </mxGraphModel>\n </diagram>\n</mxfile>`;
 }
 const drawioOpenUrl=R=>'https://app.diagrams.net/?splash=0#R'+encodeURIComponent(drawio(R));

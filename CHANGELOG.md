@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.1 - 2026-12-20
+
+1.8.0 put the route tables on the screen, but the draw.io file, the one that ends up in the design document, still showed subnets only.
+
+- **The draw.io export names the route table on every subnet (AWS).** A fourth line on the subnet box (`route table private-rt-a`) and the full name in the tooltip. Subnet boxes in the file are 94 px high instead of 78 px on AWS with routing on. A subnet in a reserved future zone has no route table line.
+- **One card per route table under the region.** Name, each route as destination → target (the local route, the default route if there is one, the S3 gateway endpoint route) and the subnets that use it. The cards are plain shapes: move them or delete them. Their number follows the NAT choice: five for one NAT gateway per zone, three for Regional or none.
+- Azure, Google Cloud, Generic and plans with routing off export exactly as before. The traced request is not part of the file.
+- The seven AWS examples have a new `diagram.drawio`. One new test, 34 in total.
+
 ## 1.8.0 - 2026-12-20
 
 Route tables were in the Routing card and in the exports, but the steps never mentioned them and the diagram did not show which subnet uses which route table or how a request leaves the VPC.

@@ -522,3 +522,35 @@ test('a traced request stops where the route table has no default route, and fol
   const az = fresh({ cloud: 'azure' });
   assert.equal(az.tracePath(az.run(), ''), null);
 });
+
+test('draw.io export names the route table on every AWS subnet and lists each route table with its routes', () => {
+  const e = fresh({ name: 'jhooq-prod-vpc', futureAz: true });
+  const R = e.run();
+  const x = e.drawio(R);
+  const ids = [...x.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length, 'cell ids are unique');
+  same(ids.filter(i => /^rt-\d/.test(i)), ['rt-0', 'rt-1', 'rt-2', 'rt-3', 'rt-4']);
+  const cell = id => x.split('\n').find(l => l.includes(` id="${id}"`));
+  // a live subnet names its route table in the label and in the tooltip; a reserved one has none
+  assert.match(cell('sn-1-1'), /route table .*private-rt-b/);
+  assert.match(cell('sn-1-1'), /Route table: jhooq-prod-vpc-private-rt-b/);
+  assert.match(cell('sn-2-0'), /route table .*isolated-rt/);
+  assert.ok(!cell('sn-0-3').includes('route table'), 'the reserved zone has no route table');
+  // a card carries the name, every route and the subnets
+  assert.match(cell('rt-0'), /jhooq-prod-vpc-public-rt.*10\.0\.0\.0\/16 → local.*0\.0\.0\.0\/0 → jhooq-prod-vpc-igw.*Subnets: public-a, public-b, public-c/);
+  assert.match(cell('rt-2'), /0\.0\.0\.0\/0 → jhooq-prod-vpc-nat-b.*S3 prefix list → jhooq-prod-vpc-s3-endpoint.*Subnets: private-b/);
+  assert.ok(!cell('rt-4').includes('0.0.0.0/0'), 'the isolated route table has no default route');
+  const open = (x.match(/<(?!\/)[A-Za-z][^>]*[^\/]>/g) || []).length;
+  const close = (x.match(/<\/[A-Za-z]+>/g) || []).length;
+  assert.equal(open, close, 'open and close tags balance');
+
+  // the NAT choice decides the cards; routing off, Azure and Google Cloud have none and keep the 78 px boxes
+  const reg = fresh({ nat: 'regional' });
+  assert.equal((reg.drawio(reg.run()).match(/ id="rt-\d/g) || []).length, 3);
+  for (const over of [{ routing: false }, { cloud: 'azure' }, { cloud: 'gcp' }, { cloud: 'generic' }]) {
+    const o = fresh(over); const ox = o.drawio(o.run());
+    assert.ok(!/ id="rt-/.test(ox), JSON.stringify(over));
+    assert.ok(!ox.includes('route table '), JSON.stringify(over));
+    assert.ok(ox.includes('height="78"'), JSON.stringify(over));
+  }
+});
